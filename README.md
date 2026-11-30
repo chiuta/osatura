@@ -43,6 +43,7 @@ Principles that shape the project:
   * [`docs/img/walk.gif`](docs/img/walk.gif): the built-in walking person, real output of `osatura export` (the image at the top of this page); [`docs/img/walk-cycle.png`](docs/img/walk-cycle.png): the same cycle as a sheet.
   * [`docs/examples/pip.svg`](docs/examples/pip.svg) and [`docs/examples/pip-rig.rhai`](docs/examples/pip-rig.rhai): a drawing and the script that rigs it and gives it a walk cycle, used step by step in [docs/TUTORIAL_SVG.md](docs/TUTORIAL_SVG.md) (result: [`docs/img/tutorial-svg-walk.png`](docs/img/tutorial-svg-walk.png)).
   * `osatura demo` (rig demo, 48 frames) and `osatura demo-fx` (liquid, booleans, particles) generate project files you can render and export yourself.
+  * [`docs/examples/bouncing-ball.json`](docs/examples/bouncing-ball.json): a small project file you can download and open (3 layers, 5 channels: a ball that bounces and squashes, with a shadow that follows it). It is the "Example 1" of [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md) (section 13), explained line by line there. Try it: `osatura check docs/examples/bouncing-ball.json`, then `osatura render docs/examples/bouncing-ball.json 7 ball.png`. A test (`osatura-core/tests/examples_load.rs`) loads and renders every `docs/examples/*.json`. Licence: the same as the other files in `docs/examples/` (see [REUSE.toml](REUSE.toml)); no separate licence was chosen for it.
   * More animated examples: not yet added (planned).
 
 ## Maturity: where to start

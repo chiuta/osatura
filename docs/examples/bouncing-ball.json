@@ -1,0 +1,115 @@
+
+{
+  "format": 1,
+  "name": "bouncing ball",
+  "width": 320,
+  "height": 240,
+  "fps": 24,
+  "frames": 48,
+  "background": "#f4efe6",
+  "layers": [
+    {
+      "name": "floor",
+      "type": "vector",
+      "paths": [
+        {
+          "name": "line",
+          "closed": false,
+          "anchors": [{"pos": [0, 200]}, {"pos": [320, 200]}],
+          "stroke": {"paint": "#3d2c2e", "width": 3}
+        }
+      ]
+    },
+    {
+      "name": "shadow",
+      "type": "vector",
+      "paths": [
+        {
+          "name": "blob",
+          "closed": true,
+          "anchors": [
+            {"pos": [-26, 0], "handle_out": [-26, -5], "handle_in": [-26, 5]},
+            {"pos": [0, -6], "handle_in": [-14, -6], "handle_out": [14, -6]},
+            {"pos": [26, 0], "handle_in": [26, -5], "handle_out": [26, 5]},
+            {"pos": [0, 6], "handle_in": [14, 6], "handle_out": [-14, 6]}
+          ],
+          "fill": "#00000055"
+        }
+      ],
+      "transform": {"position": [160, 200]}
+    },
+    {
+      "name": "ball",
+      "type": "vector",
+      "paths": [
+        {
+          "name": "disc",
+          "closed": true,
+          "anchors": [
+            {"pos": [30, 0], "handle_in": [30, -16.57], "handle_out": [30, 16.57]},
+            {"pos": [0, 30], "handle_in": [16.57, 30], "handle_out": [-16.57, 30]},
+            {
+              "pos": [-30, 0],
+              "handle_in": [-30, 16.57],
+              "handle_out": [-30, -16.57]
+            },
+            {
+              "pos": [0, -30],
+              "handle_in": [-16.57, -30],
+              "handle_out": [16.57, -30]
+            }
+          ],
+          "fill": {
+            "center": [-8, -10],
+            "radius": 44,
+            "stops": [
+              {"offset": 0, "color": "#ffd9a0"},
+              {"offset": 1, "color": "#d6336c"}
+            ]
+          },
+          "stroke": {"paint": "#3d2c2e", "width": 2}
+        }
+      ],
+      "transform": {"position": [160, 40]}
+    }
+  ],
+  "channels": [
+    {
+      "target": "ball",
+      "prop": "layer_y",
+      "source": "keys",
+      "track": {
+        "keys": [
+          {"frame": 0, "value": 40, "ease": {"type": "bounce"}},
+          {"frame": 24, "value": 170, "ease": {"type": "ease_out"}},
+          {"frame": 47, "value": 40}
+        ]
+      }
+    },
+    {
+      "target": "ball",
+      "prop": "layer_x",
+      "source": "keys",
+      "track": {"keys": [{"frame": 0, "value": 60}, {"frame": 47, "value": 260}]}
+    },
+    {
+      "target": "shadow",
+      "prop": "layer_x",
+      "source": "expr",
+      "expr": "get(\"ball\", \"layer_x\")"
+    },
+    {
+      "target": "shadow",
+      "prop": "layer_opacity",
+      "source": "expr",
+      "expr": "clamp((get(\"ball\", \"layer_y\") - 40) / 130, 0.15, 1)"
+    },
+    {
+      "target": "ball",
+      "prop": "layer_scale_y",
+      "source": "expr",
+      "expr": "get(\"ball\", \"layer_y\") > 160 ? 0.8 : 1",
+      "mode": "replace"
+    }
+  ]
+}
