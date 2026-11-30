@@ -103,7 +103,7 @@ def main():
     tpl = tpl[:m.start()] + m.group(1) + m.group(3) + tpl[m.end():]
     out = tpl.replace("/*__I18N__*/ {}", dump(ui)).replace("/*__BUILD__*/", h.hexdigest()[:10]).replace("/*__IMGSZ__*/{}", (ROOT / "site" / "img" / "sizes.json").read_text().strip() if (ROOT / "site" / "img" / "sizes.json").exists() else "{}")
     # The page script goes to site/data/app.js (cacheable, versioned by its content hash).
-    s_re = re.compile(r"<script>\n([\s\S]*?)</script>\s*(?=</body>)")
+    s_re = re.compile(r"<script>\n?([\s\S]*?)</script>\s*(?=</body>)")
     m = s_re.search(out)
     if not m:
         sys.exit("site/index.template.html: no page <script> before </body>")
@@ -156,7 +156,7 @@ def prerender(html, t, lang, langs):
         html = html.replace('class="pt" title="partial"', f'class="pt" title="{attr(t["tiPartial"])}"')
     for key in ("vy", "vx"):
         html = re.sub(rf'(<ul\b[^>]*\sid="{key}"[^>]*>)(</ul>)', lambda m: m.group(1) + "".join(f"<li>{x}</li>" for x in t[key]) + m.group(2), html)
-    html = html.replace('<html lang="en">', f'<html lang="{lang}">', 1)
+    html = html.replace('<html lang="en">', f'<html lang="{lang}"' + (' dir="rtl"' if lang == "yi" else "") + '>', 1)
     html = re.sub(r"<title>[^<]*</title>", f"<title>{attr(t['metaTitle'])}</title>", html, count=1)
     html = re.sub(r'(<meta name="description" content=")[^"]*', lambda m: m.group(1) + attr(t["metaDesc"]), html, count=1)
     html = re.sub(r'(<meta property="og:(?:title|description)" content=")[^"]*',
