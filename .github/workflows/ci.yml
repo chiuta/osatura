@@ -89,7 +89,7 @@ jobs:
         run: cargo build --target wasm32-unknown-unknown -p osatura-wasm --locked
       - name: Put the module where the Node test looks for it (it then also runs its real-module part)
         run: cp target/wasm32-unknown-unknown/debug/osatura_wasm.wasm osatura-wasm/osatura_wasm.wasm
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: JavaScript wrapper tests (host-side mock of the module)
