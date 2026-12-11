@@ -171,7 +171,9 @@ pub mod midi;
 pub mod noise;
 #[doc(hidden)]
 pub mod open_formats;
+pub mod adaptive;
 pub mod carry;
+pub mod describe;
 pub mod psd;
 pub mod rigstress;
 pub mod sonify;

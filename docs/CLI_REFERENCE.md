@@ -2445,6 +2445,41 @@ stretch      largest x1.64, smallest x0.19 (against the rest pose)
 wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
+### `adaptive-player`
+
+**Synopsis:** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Writes one self-contained HTML page that holds three versions of the animation: full, calm (the reduced-motion twin, camera moves and wobble scaled by `--calm-factor`, default 0.25) and light (fewer path points, `--light-px` tolerance, default 1). Frames that are identical across versions are stored once. In automatic mode the page picks a version from what the browser reports: `prefers-reduced-motion`, data saving, battery under 20 %, and its own measured drawing time. A menu lets the viewer choose another version, and a status line says which one runs and why. The thresholds are fixed guesses and were checked only in headless Chromium.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Synopsis:** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Writes what happens in the animation as timed text: a WebVTT file with one cue per stretch of motion (what holds still, which parts swing, what appears or disappears, camera pans and zooms), preceded by a one-paragraph summary, which is also printed. Stretches shorter than `--min-seconds` are merged. With `--json` the file holds the summary and the cues as JSON instead. The text is produced by fixed rules in English and describes motion, not meaning; it is a starting point for an audio description, not a replacement for one.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Synopsis:** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Writes one frame as an outline-only drawing in real millimetres, for swell paper or a raised-line printer: the stage is `--width-mm` wide (default 180), lines are `--line-mm` thick (default 1) and shapes whose larger side is under `--min-mm` (default 6) are left out, because they could not be felt. The count of left-out shapes is printed. Fills, gradients and effects are dropped; only the outlines of visible layers remain. How readable the result is by touch depends on the picture and was not tested with blind readers.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3043,6 +3078,9 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `slider` | create a controller bone that blends stored poses | [5](#5-rigging-skins-ik-and-layout-helpers) |
 | `snapshot` | numbered revision history of a project in a folder (save, list, restore) | [3](#3-project-creation-and-inspection) |
 | `sonify` | hear the motion of bone tips; list abrupt changes of speed | [14](#14-quality-assurance) |
+| `adaptive-player` | one web page that picks full, calm or light motion for each viewer | [14](#14-quality-assurance) |
+| `describe` | write what happens as timed text (WebVTT, or JSON with --json) | [14](#14-quality-assurance) |
+| `tactile` | one frame as a raised-line drawing for swell paper | [14](#14-quality-assurance) |
 | `soft-scale` | proportional scaling of a selection | [7](#7-physics-cloth-and-deformers) |
 | `sound` | project sound tracks: list, add, edit, remove, mix | [8](#8-audio-lip-sync-and-sounds) |
 | `speech-motion` | additive nods and brow raises timed on aligned words | [8](#8-audio-lip-sync-and-sounds) |

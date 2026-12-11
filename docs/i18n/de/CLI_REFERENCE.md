@@ -2428,6 +2428,41 @@ stretch      largest x1.64, smallest x0.19 (against the rest pose)
 wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
+### `adaptive-player`
+
+**Synopsis:** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Schreibt eine eigenständige HTML-Seite mit drei Fassungen der Animation: voll, ruhig (der Zwilling für reduzierte Bewegung, Kamerabewegungen und Wackeln skaliert mit `--calm-factor`, Standard 0,25) und leicht (weniger Pfadpunkte, Toleranz `--light-px`, Standard 1). Frames, die in allen Fassungen gleich sind, werden nur einmal gespeichert. Im automatischen Modus wählt die Seite eine Fassung nach den Angaben des Browsers: `prefers-reduced-motion`, Datensparen, Akku unter 20 % und ihre eigene gemessene Zeichenzeit. Ein Menü lässt den Betrachter eine andere Fassung wählen, und eine Statuszeile sagt, welche läuft und warum. Die Schwellen sind feste Schätzungen und wurden nur in Headless-Chromium geprüft.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Synopsis:** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Schreibt, was in der Animation geschieht, als zeitgebundenen Text: eine WebVTT-Datei mit einem Cue pro Bewegungsabschnitt (was stillsteht, welche Teile schwingen, was erscheint oder verschwindet, Kameraschwenks und Zooms), davor eine Zusammenfassung in einem Absatz, die auch ausgegeben wird. Abschnitte kürzer als `--min-seconds` werden zusammengefasst. Mit `--json` enthält die Datei stattdessen die Zusammenfassung und die Cues als JSON. Der Text entsteht nach festen Regeln auf Englisch und beschreibt Bewegung, nicht Bedeutung; er ist ein Ausgangspunkt für eine Audiodeskription, kein Ersatz.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Synopsis:** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Schreibt einen Frame als reine Umrisszeichnung in echten Millimetern, für Schwellpapier oder einen Reliefliniendrucker: Die Bühne ist `--width-mm` breit (Standard 180), Linien sind `--line-mm` dick (Standard 1), und Formen, deren längere Seite unter `--min-mm` liegt (Standard 6), werden weggelassen, weil man sie nicht ertasten könnte. Die Zahl der weggelassenen Formen wird ausgegeben. Füllungen, Verläufe und Effekte entfallen; es bleiben nur die Umrisse sichtbarer Ebenen. Wie gut das Ergebnis tastbar lesbar ist, hängt vom Bild ab und wurde nicht mit blinden Lesern getestet.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3026,6 +3061,9 @@ Jeder Befehl mit einer einzeiligen Zusammenfassung und dem Abschnitt, der ihn do
 | `slider` | erzeugt einen Controller-Knochen, der gespeicherte Posen überblendet | [5](#5-rigging-skins-ik-und-layout-helfer) |
 | `snapshot` | nummerierte Revisionshistorie eines Projekts in einem Ordner (save, list, restore) | [3](#3-projekte-erstellen-und-untersuchen) |
 | `sonify` | hört die Bewegung der Knochenspitzen; listet abrupte Geschwindigkeitswechsel | [14](#14-qualitätssicherung) |
+| `adaptive-player` | eine Webseite, die für jeden Betrachter volle, ruhige oder leichte Bewegung wählt | [14](#14-qualitätssicherung) |
+| `describe` | schreibt, was geschieht, als zeitgebundenen Text (WebVTT, oder JSON mit --json) | [14](#14-qualitätssicherung) |
+| `tactile` | ein Frame als Reliefliniendruck für Schwellpapier | [14](#14-qualitätssicherung) |
 | `soft-scale` | proportionales Skalieren einer Auswahl | [7](#7-physik-cloth-und-deformer) |
 | `sound` | Sound-Spuren des Projekts: list, add, edit, remove, mix | [8](#8-audio-lippensynchronisation-und-sounds) |
 | `speech-motion` | additive Nicker und Augenbrauen-Heber, getaktet auf ausgerichtete Wörter | [8](#8-audio-lippensynchronisation-und-sounds) |

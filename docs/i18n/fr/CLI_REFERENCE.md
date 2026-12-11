@@ -2429,6 +2429,41 @@ stretch      largest x1.64, smallest x0.19 (against the rest pose)
 wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
+### `adaptive-player`
+
+**Synopsis :** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Écrit une page HTML autonome qui contient trois versions de l'animation : complète, calme (le jumeau pour mouvement réduit, mouvements de caméra et tremblement mis à l'échelle par `--calm-factor`, 0,25 par défaut) et légère (moins de points de tracé, tolérance `--light-px`, 1 par défaut). Les images identiques dans toutes les versions ne sont stockées qu'une fois. En mode automatique, la page choisit une version d'après ce que signale le navigateur : `prefers-reduced-motion`, économie de données, batterie sous 20 % et son propre temps de dessin mesuré. Un menu permet au spectateur de choisir une autre version, et une ligne d'état indique laquelle tourne et pourquoi. Les seuils sont des estimations fixes et n'ont été vérifiés que dans Chromium sans interface.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Synopsis :** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Écrit ce qui se passe dans l'animation sous forme de texte minuté : un fichier WebVTT avec une réplique par phase de mouvement (ce qui reste immobile, quelles parties oscillent, ce qui apparaît ou disparaît, panoramiques et zooms de caméra), précédé d'un résumé d'un paragraphe, également affiché. Les phases plus courtes que `--min-seconds` sont fusionnées. Avec `--json`, le fichier contient à la place le résumé et les répliques en JSON. Le texte est produit par des règles fixes, en anglais, et décrit le mouvement, pas le sens ; c'est un point de départ pour une audiodescription, pas un remplacement.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Synopsis :** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Écrit une image sous forme de dessin au trait seul, en vrais millimètres, pour papier gonflable ou imprimante à traits en relief : la scène fait `--width-mm` de large (180 par défaut), les traits ont `--line-mm` d'épaisseur (1 par défaut) et les formes dont le grand côté est inférieur à `--min-mm` (6 par défaut) sont omises, car on ne pourrait pas les sentir. Le nombre de formes omises est affiché. Remplissages, dégradés et effets sont supprimés ; il ne reste que les contours des calques visibles. La lisibilité au toucher dépend de l'image et n'a pas été testée avec des lecteurs aveugles.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
 ### `golden`
 
 **Synopsis :**
@@ -3027,6 +3062,9 @@ Chaque commande avec un résumé d'une ligne et la section qui la documente. Les
 | `slider` | crée un os contrôleur qui mélange des poses enregistrées | [5](#5-rigging-skins-ik-et-aides-de-mise-en-page) |
 | `snapshot` | historique numéroté des révisions d'un projet dans un dossier (save, list, restore) | [3](#3-création-et-inspection-de-projets) |
 | `sonify` | écouter le mouvement des extrémités d'os ; lister les changements brusques de vitesse | [14](#14-assurance-qualité) |
+| `adaptive-player` | une page web qui choisit le mouvement complet, calme ou léger pour chaque spectateur | [14](#14-assurance-qualité) |
+| `describe` | écrire ce qui se passe en texte minuté (WebVTT, ou JSON avec --json) | [14](#14-assurance-qualité) |
+| `tactile` | une image en dessin à traits en relief pour papier gonflable | [14](#14-assurance-qualité) |
 | `soft-scale` | mise à l'échelle proportionnelle d'une sélection | [7](#7-physique-tissu-et-déformateurs) |
 | `sound` | pistes sonores du projet : list, add, edit, remove, mix | [8](#8-audio-synchronisation-labiale-et-sons) |
 | `speech-motion` | hochements de tête et haussements de sourcils additifs cadencés sur les mots alignés | [8](#8-audio-synchronisation-labiale-et-sons) |

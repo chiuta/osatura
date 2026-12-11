@@ -66,6 +66,9 @@ SAFETY
   osatura safety   <project.json> [--scale N]         flash / red-flash / camera-motion report (WCAG 2.3.1 approximation)
   osatura reduced-motion <project.json> <out.json> [--factor 0.25]   calmer copy (camera + wobble scaled)
   osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]   hear the motion of bone tips; lists abrupt changes of speed
+  osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]   one web page that picks full, calm or light motion for each viewer
+  osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]   write what happens as timed text (WebVTT, or JSON with --json)
+  osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]   one frame as a raised-line drawing for swell paper
   osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]   pose the rig through its joint ranges and measure the skin
   osatura extract-source <export.gif|.png|.apng|.html> <out.json>   the project an export carries (written by: export --embed-source)
   osatura verify-export <export.gif|.png|.apng> [--json]   render the carried source again and compare the bytes

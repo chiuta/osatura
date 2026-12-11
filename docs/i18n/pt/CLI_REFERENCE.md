@@ -2429,6 +2429,41 @@ stretch      largest x1.64, smallest x0.19 (against the rest pose)
 wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
+### `adaptive-player`
+
+**Sinopse:** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Escreve uma página HTML autônoma que contém três versões da animação: completa, calma (o gêmeo de movimento reduzido, com movimentos de câmera e tremor escalados por `--calm-factor`, padrão 0,25) e leve (menos pontos de traçado, tolerância `--light-px`, padrão 1). Os quadros idênticos em todas as versões são guardados uma só vez. No modo automático a página escolhe uma versão conforme o que o navegador informa: `prefers-reduced-motion`, economia de dados, bateria abaixo de 20 % e o seu próprio tempo de desenho medido. Um menu permite ao espectador escolher outra versão, e uma linha de estado diz qual está em execução e por quê. Os limiares são estimativas fixas e só foram verificados em Chromium sem interface.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Sinopse:** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Escreve o que acontece na animação como texto temporizado: um arquivo WebVTT com uma fala por trecho de movimento (o que fica parado, quais partes balançam, o que aparece ou desaparece, deslocamentos e zooms da câmera), precedido de um resumo de um parágrafo, que também é impresso. Trechos mais curtos que `--min-seconds` são unidos. Com `--json` o arquivo contém, em vez disso, o resumo e as falas em JSON. O texto é produzido por regras fixas, em inglês, e descreve o movimento, não o significado; é um ponto de partida para uma audiodescrição, não um substituto.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Sinopse:** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Escreve um quadro como desenho só de contornos, em milímetros reais, para papel expansível ou impressora de linhas em relevo: o palco tem `--width-mm` de largura (padrão 180), as linhas têm `--line-mm` de espessura (padrão 1) e as formas cujo lado maior é inferior a `--min-mm` (padrão 6) são omitidas, porque não poderiam ser sentidas. O número de formas omitidas é impresso. Preenchimentos, gradientes e efeitos são descartados; restam apenas os contornos das camadas visíveis. A legibilidade ao toque depende da imagem e não foi testada com leitores cegos.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
 ### `golden`
 
 **Sinopse:**
@@ -3027,6 +3062,9 @@ Cada comando com um resumo de uma linha e a seção que o documenta. Os subcoman
 | `slider` | cria um osso controlador que mistura poses armazenadas | [5](#5-rigging-skins-ik-e-utilitários-de-layout) |
 | `snapshot` | histórico numerado de revisões de um projeto em uma pasta (save, list, restore) | [3](#3-criação-e-inspeção-de-projetos) |
 | `sonify` | ouve o movimento das pontas dos ossos; lista as mudanças bruscas de velocidade | [14](#14-garantia-de-qualidade) |
+| `adaptive-player` | uma página web que escolhe movimento completo, calmo ou leve para cada espectador | [14](#14-garantia-de-qualidade) |
+| `describe` | escreve o que acontece como texto temporizado (WebVTT, ou JSON com --json) | [14](#14-garantia-de-qualidade) |
+| `tactile` | um quadro como desenho de linhas em relevo para papel expansível | [14](#14-garantia-de-qualidade) |
 | `soft-scale` | escala proporcional de uma seleção | [7](#7-física-tecido-e-deformadores) |
 | `sound` | trilhas de som do projeto: list, add, edit, remove, mix | [8](#8-áudio-lip-sync-e-sons) |
 | `speech-motion` | acenos e levantamentos de sobrancelha aditivos temporizados nas palavras alinhadas | [8](#8-áudio-lip-sync-e-sons) |

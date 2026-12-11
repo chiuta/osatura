@@ -2425,6 +2425,41 @@ stretch      largest x1.64, smallest x0.19 (against the rest pose)
 wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
+### `adaptive-player`
+
+**Szintaxis:** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Egyetlen önálló HTML-oldalt ír ki, amely az animáció három változatát tartalmazza: teljes, nyugodt (a csökkentett mozgás ikerpárja, a kameramozgás és a remegés a `--calm-factor` értékével skálázva, alapértelmezés 0,25) és könnyű (kevesebb útvonalpont, `--light-px` tűrés, alapértelmezés 1). A minden változatban azonos képkockákat csak egyszer tárolja. Automatikus módban az oldal a böngésző jelzései alapján választ: `prefers-reduced-motion`, adatspórolás, 20 % alatti akkumulátor és a saját mért rajzolási idő. Egy menüben a néző másik változatot is választhat, az állapotsor pedig megmondja, melyik fut és miért. A küszöbök rögzített becslések, és csak fej nélküli Chromiumban ellenőriztük őket.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Szintaxis:** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Időzített szövegként írja ki, mi történik az animációban: egy WebVTT-fájlt mozgásszakaszonként egy felirattal (mi marad mozdulatlan, mely részek lengenek, mi jelenik meg vagy tűnik el, kamerapásztázás és zoom), előtte egy bekezdéses összefoglalóval, amelyet ki is nyomtat. A `--min-seconds` értéknél rövidebb szakaszokat összevonja. `--json` esetén a fájl ehelyett az összefoglalót és a feliratokat tartalmazza JSON-ként. A szöveget rögzített szabályok állítják elő angolul, és a mozgást írja le, nem a jelentést; kiindulópont egy hangleíráshoz, nem helyettesítője.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Szintaxis:** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Egy képkockát csak körvonalakból álló rajzként ír ki valódi milliméterekben, duzzadópapírhoz vagy dombornyomó vonalnyomtatóhoz: a színpad `--width-mm` széles (alapértelmezés 180), a vonalak `--line-mm` vastagok (alapértelmezés 1), és azok az alakzatok, amelyek hosszabb oldala `--min-mm` alatt van (alapértelmezés 6), kimaradnak, mert nem lennének kitapinthatók. A kihagyott alakzatok számát kiírja. A kitöltések, színátmenetek és effektek elmaradnak; csak a látható rétegek körvonalai maradnak. Hogy az eredmény tapintással mennyire olvasható, a képtől függ, és vak olvasókkal nem teszteltük.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
 ### `golden`
 
 **Szintaxis:**
@@ -3015,6 +3050,9 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `slider` | tárolt pózokat keverő vezérlőcsont létrehozása | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
 | `snapshot` | egy projekt számozott revíziótörténete egy mappában (save, list, restore) | [3](#3-projekt-létrehozása-és-vizsgálata) |
 | `sonify` | meghallgatható a csontvégek mozgása; felsorolja a hirtelen sebességváltásokat | [14](#14-minőségbiztosítás) |
+| `adaptive-player` | egyetlen weboldal, amely nézőnként teljes, nyugodt vagy könnyű mozgást választ | [14](#14-minőségbiztosítás) |
+| `describe` | kiírja, mi történik, időzített szövegként (WebVTT, vagy JSON a --json-nal) | [14](#14-minőségbiztosítás) |
+| `tactile` | egy képkocka domború vonalrajzként duzzadópapírhoz | [14](#14-minőségbiztosítás) |
 | `soft-scale` | kijelölés arányos skálázása | [7](#7-fizika-ruha-és-deformerek) |
 | `sound` | projekt hangsávjai: list, add, edit, remove, mix | [8](#8-hang-ajaksinkron-és-hangok) |
 | `speech-motion` | additív bólintások és szemöldökemelések igazított szavakra időzítve | [8](#8-hang-ajaksinkron-és-hangok) |

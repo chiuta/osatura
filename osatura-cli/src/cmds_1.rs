@@ -209,6 +209,60 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             }
             Ok(())
         }
+        ["adaptive-player", path, out] => {
+            use osatura_core::adaptive;
+            guard_out(path, out)?;
+            if !out.ends_with(".html") {
+                return Err("the output must be an .html file".into());
+            }
+            let e = load(path)?;
+            let o = adaptive::AdaptiveOptions { calm_factor: num(a, "--calm-factor", 0.25)?, light_tolerance_px: num(a, "--light-px", 1.0)? as f64 };
+            let (html, r) = adaptive::adaptive_player(&e, &o)?;
+            fwrite(out, html)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?);
+            } else {
+                println!("wrote {out} ({} bytes, {} frame(s), {} stored once)", r.html_bytes, r.frames, r.unique_frames);
+                println!("  full {} B, calm {} B{}, light {} B{}", r.full_bytes, r.calm_bytes, if r.calm_differs { "" } else { " (same as full)" }, r.light_bytes, if r.light_differs { "" } else { " (same as full)" });
+                if !r.light_note.is_empty() {
+                    println!("  {}", r.light_note);
+                }
+            }
+            Ok(())
+        }
+        ["describe", path, out] => {
+            use osatura_core::describe;
+            guard_out(path, out)?;
+            let e = load(path)?;
+            let o = describe::DescribeOptions { min_seconds: num(a, "--min-seconds", describe::DescribeOptions::default().min_seconds)?, ..Default::default() };
+            let d = describe::describe(&e, &o)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                fwrite(out, serde_json::to_string_pretty(&d).map_err(|e| e.to_string())?)?;
+            } else {
+                fwrite(out, describe::to_webvtt(&d))?;
+            }
+            println!("wrote {out} ({} cue(s))", d.cues.len());
+            println!("{}", d.summary);
+            Ok(())
+        }
+        ["tactile", path, out] => {
+            use osatura_core::describe;
+            guard_out(path, out)?;
+            if !out.ends_with(".svg") {
+                return Err("the output must be an .svg file".into());
+            }
+            let e = load(path)?;
+            let d = describe::TactileOptions::default();
+            let o = describe::TactileOptions { width_mm: num(a, "--width-mm", d.width_mm)?, line_mm: num(a, "--line-mm", d.line_mm)?, min_mm: num(a, "--min-mm", d.min_mm)? };
+            let (svg, r) = describe::tactile_svg(&e, num(a, "--frame", 0.0)?, &o)?;
+            fwrite(out, svg)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?);
+            } else {
+                println!("wrote {out} ({:.0} x {:.0} mm, {} outline(s), {} left out as too small to feel)", r.width_mm, r.height_mm, r.outlines, r.skipped_small);
+            }
+            Ok(())
+        }
         ["rig-stress", path] => {
             use osatura_core::rigstress;
             let p = load_project(path)?;

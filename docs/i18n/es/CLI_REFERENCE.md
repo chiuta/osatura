@@ -2429,6 +2429,41 @@ stretch      largest x1.64, smallest x0.19 (against the rest pose)
 wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
+### `adaptive-player`
+
+**Sinopsis:** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Escribe una página HTML autónoma que contiene tres versiones de la animación: completa, calmada (el gemelo de movimiento reducido, con movimientos de cámara y temblor escalados por `--calm-factor`, por defecto 0,25) y ligera (menos puntos de trazado, tolerancia `--light-px`, por defecto 1). Los fotogramas idénticos en todas las versiones se guardan una sola vez. En modo automático la página elige una versión según lo que informa el navegador: `prefers-reduced-motion`, ahorro de datos, batería por debajo del 20 % y su propio tiempo de dibujo medido. Un menú permite al espectador elegir otra versión, y una línea de estado dice cuál se ejecuta y por qué. Los umbrales son estimaciones fijas y solo se comprobaron en Chromium sin interfaz.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Sinopsis:** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Escribe lo que ocurre en la animación como texto temporizado: un archivo WebVTT con una réplica por tramo de movimiento (qué queda quieto, qué partes se balancean, qué aparece o desaparece, desplazamientos y zooms de cámara), precedido de un resumen de un párrafo, que también se imprime. Los tramos más cortos que `--min-seconds` se fusionan. Con `--json` el archivo contiene en su lugar el resumen y las réplicas como JSON. El texto lo producen reglas fijas, en inglés, y describe el movimiento, no el significado; es un punto de partida para una audiodescripción, no un sustituto.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Sinopsis:** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Escribe un fotograma como dibujo solo de contornos, en milímetros reales, para papel hinchable o impresora de líneas en relieve: el escenario mide `--width-mm` de ancho (por defecto 180), las líneas tienen `--line-mm` de grosor (por defecto 1) y las formas cuyo lado mayor es inferior a `--min-mm` (por defecto 6) se omiten, porque no podrían percibirse. Se imprime el número de formas omitidas. Se eliminan rellenos, degradados y efectos; solo quedan los contornos de las capas visibles. La legibilidad al tacto depende de la imagen y no se ha probado con lectores ciegos.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3025,6 +3060,9 @@ Cada comando con un resumen de una línea y la sección que lo documenta. Los su
 | `slider` | crea un hueso controlador que mezcla poses almacenadas | [5](#5-rigging-skins-ik-y-utilidades-de-maquetación) |
 | `snapshot` | historial numerado de revisiones de un proyecto en una carpeta (save, list, restore) | [3](#3-creación-e-inspección-de-proyectos) |
 | `sonify` | escucha el movimiento de las puntas de los huesos; enumera los cambios bruscos de velocidad | [14](#14-control-de-calidad) |
+| `adaptive-player` | una página web que elige movimiento completo, calmado o ligero para cada espectador | [14](#14-control-de-calidad) |
+| `describe` | escribe lo que ocurre como texto temporizado (WebVTT, o JSON con --json) | [14](#14-control-de-calidad) |
+| `tactile` | un fotograma como dibujo de líneas en relieve para papel hinchable | [14](#14-control-de-calidad) |
 | `soft-scale` | escalado proporcional de una selección | [7](#7-física-tela-y-deformadores) |
 | `sound` | pistas de sonido del proyecto: list, add, edit, remove, mix | [8](#8-audio-lip-sync-y-sonidos) |
 | `speech-motion` | asentimientos y alzamientos de cejas aditivos temporizados sobre las palabras alineadas | [8](#8-audio-lip-sync-y-sonidos) |

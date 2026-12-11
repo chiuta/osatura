@@ -2429,6 +2429,41 @@ stretch      largest x1.64, smallest x0.19 (against the rest pose)
 wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
+### `adaptive-player`
+
+**Sinopsis:** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Scrie o singură pagină HTML de sine stătătoare care conține trei versiuni ale animației: completă, calmă (geamănul pentru mișcare redusă, cu mișcările camerei și tremurul scalate prin `--calm-factor`, implicit 0,25) și ușoară (mai puține puncte de traseu, toleranță `--light-px`, implicit 1). Cadrele identice în toate versiunile sunt stocate o singură dată. În modul automat pagina alege o versiune după ce raportează browserul: `prefers-reduced-motion`, economisirea datelor, bateria sub 20 % și propriul timp de desenare măsurat. Un meniu permite spectatorului să aleagă altă versiune, iar o linie de stare spune care rulează și de ce. Pragurile sunt estimări fixe și au fost verificate doar în Chromium fără interfață.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Sinopsis:** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Scrie ce se întâmplă în animație ca text cronometrat: un fișier WebVTT cu o replică pentru fiecare interval de mișcare (ce stă nemișcat, ce părți se leagănă, ce apare sau dispare, deplasări și zoom ale camerei), precedat de un rezumat de un paragraf, care este și tipărit. Intervalele mai scurte decât `--min-seconds` sunt unite. Cu `--json` fișierul conține în schimb rezumatul și replicile ca JSON. Textul este produs de reguli fixe, în engleză, și descrie mișcarea, nu sensul; este un punct de plecare pentru o audiodescriere, nu un înlocuitor.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Sinopsis:** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Scrie un cadru ca desen doar din contururi, în milimetri reali, pentru hârtie termosensibilă sau o imprimantă cu linii în relief: scena are lățimea `--width-mm` (implicit 180), liniile au grosimea `--line-mm` (implicit 1), iar formele a căror latură mai mare este sub `--min-mm` (implicit 6) sunt omise, pentru că nu ar putea fi simțite. Numărul formelor omise este tipărit. Umplerile, gradientele și efectele sunt eliminate; rămân doar contururile straturilor vizibile. Cât de lizibil este rezultatul la atingere depinde de imagine și nu a fost testat cu cititori nevăzători.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3027,6 +3062,9 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `slider` | creează un os controler care amestecă poze stocate | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
 | `snapshot` | istoric numerotat de revizii al unui proiect într-un folder (save, list, restore) | [3](#3-crearea-și-inspecția-proiectelor) |
 | `sonify` | ascultă mișcarea vârfurilor de oase; listează schimbările bruște de viteză | [14](#14-asigurarea-calității) |
+| `adaptive-player` | o pagină web care alege mișcarea completă, calmă sau ușoară pentru fiecare spectator | [14](#14-asigurarea-calității) |
+| `describe` | scrie ce se întâmplă ca text cronometrat (WebVTT sau JSON cu --json) | [14](#14-asigurarea-calității) |
+| `tactile` | un cadru ca desen cu linii în relief pentru hârtie termosensibilă | [14](#14-asigurarea-calității) |
 | `soft-scale` | scalare proporțională a unei selecții | [7](#7-fizică-cloth-și-deformatoare) |
 | `sound` | piste de sunet ale proiectului: list, add, edit, remove, mix | [8](#8-audio-lip-sync-și-sunete) |
 | `speech-motion` | încuviințări și ridicări de sprâncene aditive, temporizate pe cuvintele aliniate | [8](#8-audio-lip-sync-și-sunete) |
