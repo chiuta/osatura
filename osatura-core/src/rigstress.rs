@@ -314,7 +314,7 @@ mod tests {
     fn a_small_range_holds_and_a_wide_range_is_caught() {
         let gentle = stress(&strip(Some([-10.0, 10.0])), &StressOptions::default()).unwrap();
         assert_eq!((gentle.meshes, gentle.paths), (0, 1));
-        assert_eq!(gentle.poses_tested, 2 * 2 - 0 + 64 - 0, "low and high for both bones, plus 64 random");
+        assert_eq!(gentle.poses_tested, 2 * 2 + 64, "low and high for both bones, plus 64 random");
         assert_eq!(gentle.worst_inverted, 0);
         assert!(gentle.worst_max_stretch < 1.6, "{}", gentle.worst_max_stretch);
         // a rigid two-bone skin bent 150 degrees tears open on the outside of the elbow and collapses on the inside

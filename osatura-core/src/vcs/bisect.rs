@@ -152,8 +152,8 @@ impl Repo {
         }
         if need_linear {
             report.linear = true;
-            for i in 1..=n {
-                let known = steps.iter().find(|s| s.hash == chain[i]).map(|s| s.changed);
+            for (i, hash) in chain.iter().enumerate().take(n + 1).skip(1) {
+                let known = steps.iter().find(|s| &s.hash == hash).map(|s| s.changed);
                 let r = match known {
                     Some(r) => r,
                     None => test(i, &mut steps),

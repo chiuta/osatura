@@ -97,7 +97,7 @@ fn tip_of(p: &Project, bone: usize, frame: f32) -> Result<Vec2, String> {
     Ok(v)
 }
 
-fn solve(a: &mut Vec<Vec<f32>>, b: &mut Vec<f32>) -> Option<Vec<f32>> {
+fn solve(a: &mut [Vec<f32>], b: &mut [f32]) -> Option<Vec<f32>> {
     let n = b.len();
     for i in 0..n {
         let mut piv = i;
@@ -113,8 +113,9 @@ fn solve(a: &mut Vec<Vec<f32>>, b: &mut Vec<f32>) -> Option<Vec<f32>> {
         b.swap(i, piv);
         for r in i + 1..n {
             let f = a[r][i] / a[i][i];
-            for c in i..n {
-                a[r][c] -= f * a[i][c];
+            let row_i: Vec<f32> = a[i].clone();
+            for (x, y) in a[r].iter_mut().zip(row_i.iter()).skip(i) {
+                *x -= f * y;
             }
             b[r] -= f * b[i];
         }
@@ -221,7 +222,7 @@ pub fn reach(project: &Project, bone: &str, frame: f32, target: Vec2, o: &ReachO
     }
     let moves: Vec<Move> = (0..k)
         .map(|i| {
-            let at_limit = project.bones[chain[i]].angle_limits.map_or(false, |[lo, hi]| (vals[i] - lo).abs() < 1e-3 || (vals[i] - hi).abs() < 1e-3);
+            let at_limit = project.bones[chain[i]].angle_limits.is_some_and(|[lo, hi]| (vals[i] - lo).abs() < 1e-3 || (vals[i] - hi).abs() < 1e-3);
             Move { bone: names[i].clone(), from: v0[i], to: vals[i], at_limit }
         })
         .collect();
