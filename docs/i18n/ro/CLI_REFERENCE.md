@@ -513,13 +513,13 @@ frame_0001.png
 
 **Sinopsis:**
 ```
-osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.html|out.htm>
+osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.html|out.htm> [--embed-source]
 osatura export <project.json> <out.json|out.lottie> [--report r.json]
 osatura export <project.json> <out.mp4> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.apng> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.apng> [--scale N] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
 osatura export <project.json> <out.webm> [--scale N] [--codec vp9|av1] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.png> [--scale N] [--columns N]
+osatura export <project.json> <out.png> [--scale N] [--columns N] [--embed-source]
 osatura export <project.json> <out.glb> [--report r.json] [--layer-anim]
 ```
 (o formă pentru fiecare format; extensia ieșirii, insensibilă la majuscule, alege forma. O opțiune pe care forma nu o listează este refuzată: `unknown option --scale for 'export .json' (applies to: export .gif, export .mp4, ...)`. Cu o extensie necunoscută sau lipsă se raportează în schimb eroarea de format.)
@@ -2366,6 +2366,35 @@ $ osatura reduced-motion small.json calm.json --factor 0.25
 wrote calm.json
 ```
 
+### `extract-source`
+
+**Sinopsis:** `osatura extract-source <export.gif|.png|.apng|.html> <out.json>`
+
+Scrie proiectul pe care îl poartă un export. `export --embed-source` păstrează proiectul, comprimat, într-un export `.gif`, `.apng`, `.png` (foaie de sprite-uri) sau `.html`, într-un bloc pe care alte programe îl sar. Întregul proiect devine lizibil pentru oricine are fișierul, de aceea opțiunea nu este niciodată activă implicit; nu se poate combina cu `--shutter`, iar fișierele de imagine la care se referă proiectul nu sunt purtate.
+
+```
+$ osatura export demo.json walk.gif --scale 0.5 --embed-source
+embedded the project source (48213 bytes of JSON; anyone with this file can read the whole project)
+wrote walk.gif
+$ osatura extract-source walk.gif again.json
+wrote again.json (project carried by walk.gif; written by engine 0.1.0, sha256 5f0c...)
+```
+
+### `verify-export`
+
+**Sinopsis:** `osatura verify-export <export.gif|.png|.apng> [--json]`
+
+Redă din nou sursa purtată de un export, cu formatul și scara înregistrate, și compară rezultatul cu fișierul octet cu octet; starea de ieșire este 1 când diferă. Arată că fișierul poate fi reprodus din acea sursă de acest motor; nu este o semnătură și nu spune nimic despre cine a făcut fișierul. Exporturile HTML sunt refuzate. Comparația este exactă doar în măsura în care redarea este deterministă pe mașina care o rulează (LIMITATIONS L-26).
+
+```
+$ osatura verify-export walk.gif
+source sha256 5f0c...
+written by engine 0.1.0 (this is 0.1.0)
+identical: rendering the carried source again gives this file byte for byte
+$ osatura verify-export edited.gif
+edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -2497,8 +2526,11 @@ osatura vcs checkout REV [--force] [--repo DIR]
 osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] [--repo DIR]
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
+osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+`vcs bisect` redă un cadru la commit-urile dintre `GOOD` și `BAD` (implicit `HEAD`) și numește primul commit de pe linia primului părinte a cărui imagine diferă de cea de la `GOOD`. Un pixel diferă peste `--threshold` (CIEDE2000, implicit 2); un commit contează ca schimbat de la `--min-pixels` pixeli diferiți (implicit 1); `--region` limitează comparația. Este o căutare binară, deci presupune că imaginea nu s-a schimbat și apoi a revenit; când un commit nu poate fi redat, testează fiecare commit în ordine și spune acest lucru.
 Opțiunile depind de subcomandă: `--json` doar la `log`, `status`, `diff` și `show`; `--force` doar la `checkout`; `--ours`, `--theirs`, `--value` (exact una) doar la `resolve`.
 
 Un mic istoric adresat prin conținut pentru **un singur fișier de proiect**, cu **îmbinare semantică**: modificările sunt comparate ca
@@ -2878,6 +2910,7 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `export` | exportă GIF, APNG, WebM/MP4, foaie PNG, HTML, Lottie, .lottie, glTF/GLB, ... | [4](#4-randare-și-export) |
 | `export-fit` | cel mai bun export de calitate care încape într-un buget de octeți | [13](#13-nivel-de-detaliu-rapoarte-de-dimensiune-și-export-fit) |
 | `export-oca` | scrie un folder Open Cel Animation | [4](#4-randare-și-export) |
+| `extract-source` | scrie proiectul purtat de un export | [14](#14-asigurarea-calității) |
 | `eye-clip` | maschează straturile de iris/pupilă după forma ochiului | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
 | `face-bake` | repere -> chei | [10](#10-intrare-live-midi-urmărirea-feței-și-motion-capture) |
 | `face-calibrate` | calibrarea feței neutre | [10](#10-intrare-live-midi-urmărirea-feței-și-motion-capture) |
@@ -2975,6 +3008,7 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `ui` | registrul de comenzi, scurtăturile, layout-urile și căutarea studioului | [16](#16-studio-colaborare-serverul-agent-mcp-și-registrul-ui) |
 | `update-check` | întreabă GitHub dacă există o versiune mai nouă; proxy gratuit opțional | [13](#13-nivel-de-detaliu-rapoarte-de-dimensiune-și-export-fit) |
 | `vcs` | control al versiunilor cu îmbinare semantică pentru un singur fișier de proiect | [15](#15-controlul-versiunilor-vcs) |
+| `verify-export` | redă din nou sursa purtată de un export și compară octeții | [14](#14-asigurarea-calității) |
 | `view-swap` | comandă un strat switch dintr-o proprietate de os (funcție în trepte) | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
 | `walk` | generează un ciclu de mers | [6](#6-animație-chei-timeline-și-generatoare) |
 | `warp-pivot` | rotește/scalează/mută o selecție de puncte de control | [7](#7-fizică-cloth-și-deformatoare) |

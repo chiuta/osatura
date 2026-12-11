@@ -513,13 +513,13 @@ frame_0001.png
 
 **Synopsis:**
 ```
-osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.html|out.htm>
+osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.html|out.htm> [--embed-source]
 osatura export <project.json> <out.json|out.lottie> [--report r.json]
 osatura export <project.json> <out.mp4> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.apng> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.apng> [--scale N] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
 osatura export <project.json> <out.webm> [--scale N] [--codec vp9|av1] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.png> [--scale N] [--columns N]
+osatura export <project.json> <out.png> [--scale N] [--columns N] [--embed-source]
 osatura export <project.json> <out.glb> [--report r.json] [--layer-anim]
 ```
 (one form per format; the output extension, case-insensitive, picks the form. An option that the form does not list is refused: `unknown option --scale for 'export .json' (applies to: export .gif, export .mp4, ...)`. With an unknown or missing extension the format error is reported instead.)
@@ -2382,6 +2382,35 @@ $ osatura reduced-motion small.json calm.json --factor 0.25
 wrote calm.json
 ```
 
+### `extract-source`
+
+**Synopsis:** `osatura extract-source <export.gif|.png|.apng|.html> <out.json>`
+
+Writes the project that an export carries. `export --embed-source` stores the project, compressed, inside a `.gif`, `.apng`, sprite-sheet `.png` or `.html` export, in a block that other programs skip. The whole project becomes readable by anyone who has the file, so the option is never on by default; it cannot be combined with `--shutter`, and image files a project refers to are not carried.
+
+```
+$ osatura export demo.json walk.gif --scale 0.5 --embed-source
+embedded the project source (48213 bytes of JSON; anyone with this file can read the whole project)
+wrote walk.gif
+$ osatura extract-source walk.gif again.json
+wrote again.json (project carried by walk.gif; written by engine 0.1.0, sha256 5f0c...)
+```
+
+### `verify-export`
+
+**Synopsis:** `osatura verify-export <export.gif|.png|.apng> [--json]`
+
+Renders the carried source of an export again, with the recorded format and scale, and compares the result with the file byte for byte; exit status 1 when they differ. It shows that the file can be reproduced from that source by this engine; it is not a signature and says nothing about who made the file. HTML exports are refused. The comparison is exact only as far as rendering is deterministic on the machine that runs it (LIMITATIONS L-26).
+
+```
+$ osatura verify-export walk.gif
+source sha256 5f0c...
+written by engine 0.1.0 (this is 0.1.0)
+identical: rendering the carried source again gives this file byte for byte
+$ osatura verify-export edited.gif
+edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -2513,8 +2542,11 @@ osatura vcs checkout REV [--force] [--repo DIR]
 osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] [--repo DIR]
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
+osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+`vcs bisect` renders one frame at commits between `GOOD` and `BAD` (default `HEAD`) and names the first commit on the first-parent line whose picture differs from the one at `GOOD`. A pixel differs above `--threshold` (CIEDE2000, default 2); a commit counts as changed from `--min-pixels` differing pixels (default 1); `--region` limits the comparison. It is a binary search, so it assumes the frame did not change and change back; when a commit cannot be rendered it tests every commit in order and says so.
 Options are per sub-command: `--json` only on `log`, `status`, `diff` and `show`; `--force` only on `checkout`; `--ours`, `--theirs`, `--value` (exactly one) only on `resolve`.
 
 A small content-addressed history for **one project file** with a **semantic merge**: changes are compared as
@@ -2894,6 +2926,7 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `export` | export GIF, APNG, WebM/MP4, PNG sheet, HTML, Lottie, .lottie, glTF/GLB, ... | [4](#4-rendering-and-export) |
 | `export-fit` | best-quality export that fits a byte budget | [13](#13-level-of-detail-size-reports-and-export-fit) |
 | `export-oca` | write an Open Cel Animation folder | [4](#4-rendering-and-export) |
+| `extract-source` | write the project an export carries | [14](#14-quality-assurance) |
 | `eye-clip` | mask iris/pupil layers by the eye shape | [5](#5-rigging-skins-ik-and-layout-helpers) |
 | `face-bake` | landmarks -> keys | [10](#10-live-input-midi-face-tracking-and-motion-capture) |
 | `face-calibrate` | neutral-face calibration | [10](#10-live-input-midi-face-tracking-and-motion-capture) |
@@ -2991,6 +3024,7 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `ui` | studio command registry, shortcuts, layouts, search | [16](#16-studio-collaboration-mcp-agent-server-and-ui-registry) |
 | `update-check` | asks GitHub whether a newer release exists; optional free proxy | [13](#13-level-of-detail-size-reports-and-export-fit) |
 | `vcs` | version control with semantic merge for one project file | [15](#15-version-control-vcs) |
+| `verify-export` | render an export's carried source again and compare the bytes | [14](#14-quality-assurance) |
 | `view-swap` | drive a switch layer from a bone property (step function) | [5](#5-rigging-skins-ik-and-layout-helpers) |
 | `walk` | generate a walk cycle | [6](#6-animation-keys-timeline-and-generators) |
 | `warp-pivot` | rotate/scale/move a selection of control points | [7](#7-physics-cloth-and-deformers) |

@@ -510,13 +510,13 @@ frame_0001.png
 
 **Synopsis:**
 ```
-osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.html|out.htm>
+osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.html|out.htm> [--embed-source]
 osatura export <project.json> <out.json|out.lottie> [--report r.json]
 osatura export <project.json> <out.mp4> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.apng> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.apng> [--scale N] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
 osatura export <project.json> <out.webm> [--scale N] [--codec vp9|av1] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.png> [--scale N] [--columns N]
+osatura export <project.json> <out.png> [--scale N] [--columns N] [--embed-source]
 osatura export <project.json> <out.glb> [--report r.json] [--layer-anim]
 ```
 (formátumonként egy alak; a kimeneti fájl kiterjesztése, kis- és nagybetűre való tekintet nélkül, választja ki az alakot. Az olyan opciót, amelyet az alak nem sorol fel, elutasítja: `unknown option --scale for 'export .json' (applies to: export .gif, export .mp4, ...)`. Ismeretlen vagy hiányzó kiterjesztésnél helyette a formátumhibát jelzi.)
@@ -2362,6 +2362,35 @@ $ osatura reduced-motion small.json calm.json --factor 0.25
 wrote calm.json
 ```
 
+### `extract-source`
+
+**Szintaxis:** `osatura extract-source <export.gif|.png|.apng|.html> <out.json>`
+
+Kiírja azt a projektet, amelyet egy exportált fájl magában hordoz. Az `export --embed-source` a projektet tömörítve tárolja a `.gif`, `.apng`, `.png` (sprite-lap) vagy `.html` exportban, egy olyan blokkban, amelyet más programok átugranak. A teljes projekt olvashatóvá válik mindenki számára, akinél a fájl megvan, ezért a kapcsoló alapértelmezésben soha nem aktív; nem kombinálható a `--shutter` kapcsolóval, és a projekt által hivatkozott képfájlok nem kerülnek bele.
+
+```
+$ osatura export demo.json walk.gif --scale 0.5 --embed-source
+embedded the project source (48213 bytes of JSON; anyone with this file can read the whole project)
+wrote walk.gif
+$ osatura extract-source walk.gif again.json
+wrote again.json (project carried by walk.gif; written by engine 0.1.0, sha256 5f0c...)
+```
+
+### `verify-export`
+
+**Szintaxis:** `osatura verify-export <export.gif|.png|.apng> [--json]`
+
+Újra rendereli az export által hordozott forrást a rögzített formátummal és léptékkel, majd az eredményt bájtról bájtra összeveti a fájllal; eltérés esetén a kilépési kód 1. Azt mutatja meg, hogy a fájl ebből a forrásból ezzel a motorral újra előállítható; nem aláírás, és semmit sem mond arról, ki készítette a fájlt. A HTML exportokat elutasítja. Az összehasonlítás csak annyira pontos, amennyire a renderelés determinisztikus az azt futtató gépen (LIMITATIONS L-26).
+
+```
+$ osatura verify-export walk.gif
+source sha256 5f0c...
+written by engine 0.1.0 (this is 0.1.0)
+identical: rendering the carried source again gives this file byte for byte
+$ osatura verify-export edited.gif
+edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
 ### `golden`
 
 **Szintaxis:**
@@ -2493,8 +2522,11 @@ osatura vcs checkout REV [--force] [--repo DIR]
 osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] [--repo DIR]
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
+osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+A `vcs bisect` egy képkockát renderel a `GOOD` és a `BAD` (alapértelmezés: `HEAD`) közötti commitoknál, és megnevezi az első szülő vonalán azt az első commitot, amelynek képe eltér a `GOOD` képétől. Egy pixel a `--threshold` fölött tér el (CIEDE2000, alapértelmezés: 2); egy commit `--min-pixels` eltérő pixeltől számít megváltozottnak (alapértelmezés: 1); a `--region` szűkíti az összehasonlítást. Ez bináris keresés, ezért feltételezi, hogy a kép nem változott meg, majd vissza; ha egy commit nem renderelhető, sorban minden commitot megvizsgál, és ezt jelzi.
 Az opciók alparancsonként eltérnek: a `--json` csak a `log`, `status`, `diff` és `show` parancsnál van; a `--force` csak a `checkout`-nál; az `--ours`, `--theirs`, `--value` (pontosan egy) csak a `resolve`-nál.
 
 Kis, tartalom-címzett előzmény **egyetlen projektfájlhoz**, **szemantikus összefésüléssel**: a változásokat
@@ -2866,6 +2898,7 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `export` | GIF, APNG, WebM/MP4, PNG-lap, HTML, Lottie, .lottie, glTF/GLB, ... exportálása | [4](#4-renderelés-és-exportálás) |
 | `export-fit` | a bájtkeretbe belefér a legjobb minőségű export | [13](#13-részletességi-szintek-méretjelentések-és-export-fit) |
 | `export-oca` | Open Cel Animation mappa kiírása | [4](#4-renderelés-és-exportálás) |
+| `extract-source` | kiírja az export által hordozott projektet | [14](#14-minőségbiztosítás) |
 | `eye-clip` | írisz-/pupillarétegek maszkolása a szem alakjával | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
 | `face-bake` | landmarkok -> kulcsok | [10](#10-élő-bemenet-midi-arckövetés-és-mozgásrögzítés) |
 | `face-calibrate` | semleges arc kalibrációja | [10](#10-élő-bemenet-midi-arckövetés-és-mozgásrögzítés) |
@@ -2963,6 +2996,7 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `ui` | stúdió parancsregiszter, gyorsbillentyűk, elrendezések, keresés | [16](#16-stúdió-együttműködés-mcp-ügynökszerver-és-ui-regiszter) |
 | `update-check` | megkérdezi a GitHubot, létezik-e újabb kiadás; opcionális ingyenes proxy | [13](#13-részletességi-szintek-méretjelentések-és-export-fit) |
 | `vcs` | szemantikus összefésüléses verziókezelés egy projektfájlhoz | [15](#15-verziókezelés-vcs) |
+| `verify-export` | újra rendereli az export hordozott forrását, és összeveti a bájtokat | [14](#14-minőségbiztosítás) |
 | `view-swap` | kapcsolóréteg vezérlése csont tulajdonságából (lépcsőfüggvény) | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
 | `walk` | járásciklus generálása | [6](#6-animáció-kulcsok-idővonal-és-generátorok) |
 | `warp-pivot` | vezérlőpontok kijelölésének forgatása/skálázása/mozgatása | [7](#7-fizika-ruha-és-deformerek) |

@@ -7,7 +7,7 @@ use osatura_core::vcs::{Commit, MergeOutcome, Repo};
 use std::collections::HashMap;
 use std::path::Path;
 
-pub const HELP: &str = "usage: osatura vcs init <project.json> | commit -m MSG | log [REV] [--limit N] | status | diff [A [B]] | show [REV] | branch [NAME [AT] | -d NAME] | checkout REV [--force] | merge REV [--no-ff] [--abort] | resolve PATH --ours|--theirs|--value JSON | tag [NAME [REV]] | revert REV | cherry-pick REV | fsck | gc   (options: --repo DIR, --author NAME, --json)";
+pub const HELP: &str = "usage: osatura vcs init <project.json> | commit -m MSG | log [REV] [--limit N] | status | diff [A [B]] | show [REV] | branch [NAME [AT] | -d NAME] | checkout REV [--force] | merge REV [--no-ff] [--abort] | resolve PATH --ours|--theirs|--value JSON | tag [NAME [REV]] | revert REV | cherry-pick REV | bisect GOOD [BAD] --frame N [--region X,Y,W,H] [--threshold DE] | fsck | gc   (options: --repo DIR, --author NAME, --json)";
 
 fn short(h: &str) -> &str {
     &h[..h.len().min(10)]
@@ -191,6 +191,45 @@ pub fn run(pos: &[&str], opts: &HashMap<String, String>, flags: &[String]) -> Re
             };
             let left = r.resolve(path, &choice)?;
             println!("resolved {path}; {left} conflict(s) left{}", if left == 0 { " - run: osatura vcs commit" } else { "" });
+        }
+        "bisect" => {
+            let good = arg(1).ok_or("vcs bisect needs a good revision: osatura vcs bisect GOOD [BAD] --frame N")?;
+            let numf = |k: &str, d: f64| -> Result<f64, String> { opts.get(k).map(|v| v.parse::<f64>().map_err(|_| format!("{k} needs a number, got '{v}'"))).transpose().map(|v| v.unwrap_or(d)) };
+            let region = match opts.get("--region") {
+                None => None,
+                Some(t) => {
+                    let v: Vec<usize> = t.split(',').map(|x| x.trim().parse::<usize>().map_err(|_| format!("--region needs X,Y,W,H in whole pixels, got '{t}'"))).collect::<Result<_, _>>()?;
+                    Some(<[usize; 4]>::try_from(v).map_err(|_| format!("--region needs four numbers X,Y,W,H, got '{t}'"))?)
+                }
+            };
+            let o = osatura_core::vcs::BisectOptions { frame: numf("--frame", 0.0)? as f32, scale: numf("--scale", 1.0)? as f32, region, pixel_de: numf("--threshold", 2.0)?, min_pixels: numf("--min-pixels", 1.0)?.max(1.0) as usize };
+            let rep = r.motion_bisect(good, arg(2).unwrap_or("HEAD"), &o)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&rep).map_err(|e| e.to_string())?);
+            } else {
+                for s in &rep.steps {
+                    let verdict = match s.changed { Some(true) => "changed", Some(false) => "same", None => "cannot render" };
+                    println!("  tested {}  {verdict}  {} px differ{}", short(&s.hash), s.diff_pixels, if s.note.is_empty() { String::new() } else { format!("  ({})", s.note) });
+                }
+                match &rep.first_changed {
+                    None => println!("frame {} looks the same at both ends ({} commit(s) between, {} tested)", o.frame, rep.commits_between, rep.steps.len()),
+                    Some(h) => {
+                        print_commit(h, &r.read_commit(h)?);
+                        for c in &rep.changes {
+                            println!("  {c}");
+                        }
+                        match &rep.last_unchanged {
+                            Some(p) => println!("the commit before it ({}) was tested and looks like the good one", short(p)),
+                            None => println!("the commit before it could not be rendered, so the change may have come earlier"),
+                        }
+                        if rep.linear {
+                            println!("(some commits could not be rendered; every commit was tested in order)");
+                        } else {
+                            println!("(binary search over {} commit(s) on the first-parent line; it assumes the frame did not change and change back)", rep.commits_between);
+                        }
+                    }
+                }
+            }
         }
         "fsck" => {
             let bad = r.fsck();

@@ -137,8 +137,49 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
                 "" => return Err(format!("'{out}' has no file extension; the extension picks the format (use .gif .html .htm .json .lottie .mp4 .apng .webm .png .glb)")),
                 other => return Err(format!("unknown export format '.{other}' (use .gif .html .htm .json .lottie .mp4 .apng .webm .png .glb)")),
             }
+            if a.flags.iter().any(|f| f == "--embed-source") {
+                use osatura_core::carry::{self, Kind};
+                let kind = match ext.as_str() {
+                    "gif" => Kind::Gif,
+                    "apng" => Kind::Apng,
+                    "png" => Kind::Sheet(num(a, "--columns", 0.0)? as u32),
+                    "html" | "htm" => Kind::Html,
+                    other => return Err(format!("--embed-source works with .gif .apng .png .html .htm exports, not '.{other}' ({out} was written without a source)")),
+                };
+                if shutter.is_some() {
+                    return Err(format!("--embed-source cannot be combined with --shutter: the carried block does not record the shutter, so the file could not be verified ({out} was written without a source)"));
+                }
+                let image = if matches!(kind, Kind::Sheet(_)) { Path::new(out).file_name().and_then(|n| n.to_str()).unwrap_or("sheet.png").to_string() } else { String::new() };
+                let scale = if kind == Kind::Html { 1.0 } else { a.scale };
+                let plain = fs::read(out).map_err(|e| format!("cannot read back {out}: {e}"))?;
+                let source = e.project.to_json_pretty();
+                fwrite(out, carry::embed(&plain, kind, scale, &image, &source)?).map_err(|e| e.to_string())?;
+                println!("embedded the project source ({} bytes of JSON; anyone with this file can read the whole project)", source.len());
+            }
             println!("wrote {out}");
             Ok(())
+        }
+        ["extract-source", file, out] => {
+            let c = osatura_core::carry::extract(&fs::read(file).map_err(|e| format!("cannot read {file}: {e}"))?)?;
+            validate_project_text(&c.source)?;
+            fwrite(out, &c.source).map_err(|e| e.to_string())?;
+            println!("wrote {out} (project carried by {file}; written by engine {}, sha256 {})", c.engine, c.sha256);
+            Ok(())
+        }
+        ["verify-export", file] => {
+            let v = osatura_core::carry::verify(&fs::read(file).map_err(|e| format!("cannot read {file}: {e}"))?)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::json!({"identical": v.identical, "same_engine": v.same_engine, "engine": v.engine, "this_engine": osatura_core::carry::engine_version(), "sha256": v.sha256, "file_bytes": v.file_bytes, "rendered_bytes": v.rendered_bytes, "first_difference": v.first_difference}));
+            } else {
+                println!("source sha256 {}\nwritten by engine {} (this is {})", v.sha256, v.engine, osatura_core::carry::engine_version());
+            }
+            if v.identical {
+                println!("identical: rendering the carried source again gives this file byte for byte");
+                Ok(())
+            } else {
+                let why = if v.same_engine { "the file was changed after export, was not rendered from its carried source, or this machine renders differently (docs/LIMITATIONS.md L-26)" } else { "it was written by a different engine version, which may render differently" };
+                Err(format!("{file} differs from a new render of its carried source (first difference at byte {}, {} vs {} bytes); {why}", v.first_difference.unwrap_or(0), v.file_bytes, v.rendered_bytes))
+            }
         }
         ["lipsync", path, wav, layer, out] => {
             let mut p = load_project(path)?;

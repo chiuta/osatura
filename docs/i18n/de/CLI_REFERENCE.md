@@ -513,13 +513,13 @@ frame_0001.png
 
 **Synopsis:**
 ```
-osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.html|out.htm>
+osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.html|out.htm> [--embed-source]
 osatura export <project.json> <out.json|out.lottie> [--report r.json]
 osatura export <project.json> <out.mp4> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.apng> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.apng> [--scale N] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
 osatura export <project.json> <out.webm> [--scale N] [--codec vp9|av1] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.png> [--scale N] [--columns N]
+osatura export <project.json> <out.png> [--scale N] [--columns N] [--embed-source]
 osatura export <project.json> <out.glb> [--report r.json] [--layer-anim]
 ```
 (eine Form pro Format; die Endung der Ausgabedatei, ohne Beachtung der Groß-/Kleinschreibung, wählt die Form. Eine Option, die die Form nicht aufführt, wird abgelehnt: `unknown option --scale for 'export .json' (applies to: export .gif, export .mp4, ...)`. Bei einer unbekannten oder fehlenden Endung wird stattdessen der Formatfehler gemeldet.)
@@ -2365,6 +2365,35 @@ $ osatura reduced-motion small.json calm.json --factor 0.25
 wrote calm.json
 ```
 
+### `extract-source`
+
+**Synopsis:** `osatura extract-source <export.gif|.png|.apng|.html> <out.json>`
+
+Schreibt das Projekt, das ein Export mitführt. `export --embed-source` legt das Projekt komprimiert in einem `.gif`-, `.apng`-, `.png`- (Sprite-Sheet) oder `.html`-Export ab, in einem Block, den andere Programme überspringen. Das ganze Projekt wird für jeden lesbar, der die Datei hat; die Option ist deshalb nie standardmäßig aktiv; sie lässt sich nicht mit `--shutter` kombinieren, und Bilddateien, auf die das Projekt verweist, werden nicht mitgeführt.
+
+```
+$ osatura export demo.json walk.gif --scale 0.5 --embed-source
+embedded the project source (48213 bytes of JSON; anyone with this file can read the whole project)
+wrote walk.gif
+$ osatura extract-source walk.gif again.json
+wrote again.json (project carried by walk.gif; written by engine 0.1.0, sha256 5f0c...)
+```
+
+### `verify-export`
+
+**Synopsis:** `osatura verify-export <export.gif|.png|.apng> [--json]`
+
+Rendert die mitgeführte Quelle eines Exports erneut, mit dem aufgezeichneten Format und Maßstab, und vergleicht das Ergebnis Byte für Byte mit der Datei; Exit-Status 1, wenn sie abweichen. Das zeigt, dass sich die Datei mit dieser Engine aus dieser Quelle reproduzieren lässt; es ist keine Signatur und sagt nichts darüber, wer die Datei erstellt hat. HTML-Exporte werden abgelehnt. Der Vergleich ist nur so exakt, wie das Rendern auf dem ausführenden Rechner deterministisch ist (LIMITATIONS L-26).
+
+```
+$ osatura verify-export walk.gif
+source sha256 5f0c...
+written by engine 0.1.0 (this is 0.1.0)
+identical: rendering the carried source again gives this file byte for byte
+$ osatura verify-export edited.gif
+edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -2496,8 +2525,11 @@ osatura vcs checkout REV [--force] [--repo DIR]
 osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] [--repo DIR]
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
+osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+`vcs bisect` rendert einen Frame an den Commits zwischen `GOOD` und `BAD` (Standard `HEAD`) und nennt den ersten Commit auf der Linie des ersten Elternteils, dessen Bild von dem bei `GOOD` abweicht. Ein Pixel weicht oberhalb von `--threshold` ab (CIEDE2000, Standard 2); ein Commit gilt ab `--min-pixels` abweichenden Pixeln als geändert (Standard 1); `--region` begrenzt den Vergleich. Es ist eine binäre Suche und setzt daher voraus, dass sich das Bild nicht geändert und wieder zurückgeändert hat; kann ein Commit nicht gerendert werden, wird jeder Commit der Reihe nach geprüft und das gemeldet.
 Die Optionen gelten pro Unterbefehl: `--json` nur bei `log`, `status`, `diff` und `show`; `--force` nur bei `checkout`; `--ours`, `--theirs`, `--value` (genau eine) nur bei `resolve`.
 
 Eine kleine inhaltsadressierte Historie für **eine Projektdatei** mit einem **semantischen Merge**: Änderungen werden als
@@ -2877,6 +2909,7 @@ Jeder Befehl mit einer einzeiligen Zusammenfassung und dem Abschnitt, der ihn do
 | `export` | exportiert GIF, APNG, WebM/MP4, PNG-Sheet, HTML, Lottie, .lottie, glTF/GLB, ... | [4](#4-rendern-und-exportieren) |
 | `export-fit` | Export bester Qualität, der in ein Byte-Budget passt | [13](#13-level-of-detail-größenberichte-und-export-fit) |
 | `export-oca` | schreibt einen Open-Cel-Animation-Ordner | [4](#4-rendern-und-exportieren) |
+| `extract-source` | schreibt das Projekt, das ein Export mitführt | [14](#14-qualitätssicherung) |
 | `eye-clip` | maskiert Iris-/Pupillen-Ebenen mit der Augenform | [5](#5-rigging-skins-ik-und-layout-helfer) |
 | `face-bake` | Landmarken -> Keys | [10](#10-live-eingabe-midi-gesichts-tracking-und-motion-capture) |
 | `face-calibrate` | Kalibrierung des neutralen Gesichts | [10](#10-live-eingabe-midi-gesichts-tracking-und-motion-capture) |
@@ -2974,6 +3007,7 @@ Jeder Befehl mit einer einzeiligen Zusammenfassung und dem Abschnitt, der ihn do
 | `ui` | Befehls-Registry, Tastenkürzel, Layouts und Suche des Studios | [16](#16-studio-zusammenarbeit-mcp-agent-server-und-ui-registry) |
 | `update-check` | fragt GitHub, ob eine neuere Version existiert; optionaler kostenloser Proxy | [13](#13-level-of-detail-größenberichte-und-export-fit) |
 | `vcs` | Versionsverwaltung mit semantischem Merge für eine Projektdatei | [15](#15-versionsverwaltung-vcs) |
+| `verify-export` | rendert die mitgeführte Quelle eines Exports erneut und vergleicht die Bytes | [14](#14-qualitätssicherung) |
 | `view-swap` | steuert eine Switch-Ebene aus einer Knocheneigenschaft (Stufenfunktion) | [5](#5-rigging-skins-ik-und-layout-helfer) |
 | `walk` | erzeugt einen Laufzyklus | [6](#6-animation-keys-timeline-und-generatoren) |
 | `warp-pivot` | dreht/skaliert/verschiebt eine Auswahl von Kontrollpunkten | [7](#7-physik-cloth-und-deformer) |

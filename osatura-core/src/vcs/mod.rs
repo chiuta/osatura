@@ -43,6 +43,8 @@ use std::path::{Path, PathBuf};
 
 mod repo;
 mod repo_ops;
+mod bisect;
+pub use bisect::{BisectOptions, BisectReport, BisectStep};
 
 pub use repo::*;
 
