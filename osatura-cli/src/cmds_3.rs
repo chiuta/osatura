@@ -123,6 +123,42 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
                 None => Err(format!("the tip of '{bone}' cannot be brought within {} of ({x}, {y}) by turning {} bone(s) at frame {frame}; closest it gets is {:.2}. Nothing was written; try --through with a larger number or a nearer point", o.tolerance, o.through, r.final_distance)),
             }
         }
+        ["signature", "learn", out, projects @ ..] if !projects.is_empty() => {
+            use osatura_core::signature;
+            let mut ps = Vec::new();
+            for f in projects {
+                ps.push((f.to_string(), load_project(f)?));
+            }
+            let g = signature::learn(&ps)?;
+            for f in projects {
+                guard_out(f, out)?;
+            }
+            fwrite(out, g.to_json())?;
+            println!("learned a hand signature from {} of {} project(s); wrote {out}", g.sources.len(), projects.len());
+            if g.sources.len() < 3 {
+                println!("  fewer than 3 projects: the usual range is a fixed 35 % around the average, not a measured spread");
+            }
+            Ok(())
+        }
+        ["signature", "check", path, sig] => {
+            use osatura_core::signature;
+            let p = load_project(path)?;
+            let g = signature::Signature::from_json(&fs::read_to_string(sig).map_err(|e| format!("cannot read {sig}: {e}"))?)?;
+            let lines = signature::check(&p, &g);
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&lines).map_err(|e| e.to_string())?);
+            } else if lines.is_empty() {
+                println!("nothing to compare: the project has no keyed bone rotations, or none of its measures is in the signature");
+            } else {
+                for l in &lines {
+                    let tag = match l.verdict { signature::Verdict::Usual => "usual", signature::Verdict::Below => "LOWER than usual", signature::Verdict::Above => "HIGHER than usual" };
+                    println!("{:<20} {:>8.3}  (usual {:.3}, range {:.3}..{:.3}, from {})  {tag}", l.metric, l.yours, l.usual, l.range[0], l.range[1], l.based_on);
+                }
+                let n = lines.iter().filter(|l| l.verdict != signature::Verdict::Usual).count();
+                println!("{n} of {} measure(s) outside your usual range", lines.len());
+            }
+            Ok(())
+        }
         ["take-list", lib] => {
             let l = load_library(lib)?;
             for t in &l.takes { println!("{} ({} frames, {} tracks)", t.name, t.length, t.tracks.len()); }

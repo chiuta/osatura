@@ -2512,6 +2512,34 @@ tip distance 12.35 -> 0.34 in 4 step(s)
 wrote out.json
 ```
 
+### `signature`
+
+**Szintaxis:** `osatura signature learn <out.json> <project.json>...`
+
+A saját projektjeidből megtanulja, hogyan kulcsolsz, és egy egyszerű JSON-fájlban tartja a gépeden. A kulcsolt csontforgatásokat méri: a kulcsok közti időt, a mozdulatok sebességét, milyen gyakran tartasz egy pózt, milyen gyakran használnak a kulcsok easinget, kézzel formált bézier-görbét vagy lépcsőt, milyen gyakran lő túl egy mozdulat és tér vissza, és milyen gyakran kezdődik egy nagy mozdulat kis ellenmozdulattal. Statisztika, nem betanított háló, ezért pontosan megmondja, mit mért. A kulcsolt csontforgatás nélküli projekteket kihagyja, és a számlálás ezt jelzi. A `signature check` (lásd lent) egy projektet hasonlít hozzá.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Szintaxis:** `osatura signature check <project.json> <signature.json> [--json]`
+
+Egy projektet hasonlít össze a `signature learn` által készített aláírással, és minden mértékre kiírja a projekt értékét, a szokásos értékedet és tartományodat, valamint hogy szokásos, alacsonyabb vagy magasabb-e. Ha egy mérték mögött három vagy több projekt áll, a tartomány az átlag plusz-mínusz két szórás (legalább az átlag 15 %-a); kevesebbnél az átlag körüli rögzített 35 %, mert egy-két projektből nem becsülhető szórás. Jelent; nem módosítja a projektet, és a tartományodon kívül lenni nem hiba: egy üldözési jelenet lehet gyorsabb egy altatódalnál.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
 ### `golden`
 
 **Szintaxis:**
@@ -3109,6 +3137,8 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `pack-record` | csontforgatások tárolása mozgáscsomagban szerep szerint | [14](#14-minőségbiztosítás) |
 | `pack-apply` | lejátszik egy csomagfelvételt minden olyan vázon, amelyen megvannak a szerepek | [14](#14-minőségbiztosítás) |
 | `reach` | a legkisebb forgatáskulcs-változtatás, amely egy csontvéget egy képkockán egy pontra visz | [14](#14-minőségbiztosítás) |
+| `signature` | megtanulja, hogyan kulcsolsz (távolság, sebesség, tartás, easing, túllövés, előkészítés) | [14](#14-minőségbiztosítás) |
+| `signature check` | a projekt mely mértékei esnek kívül a szokásos tartományodon | [14](#14-minőségbiztosítás) |
 | `soft-scale` | kijelölés arányos skálázása | [7](#7-fizika-ruha-és-deformerek) |
 | `sound` | projekt hangsávjai: list, add, edit, remove, mix | [8](#8-hang-ajaksinkron-és-hangok) |
 | `speech-motion` | additív bólintások és szemöldökemelések igazított szavakra időzítve | [8](#8-hang-ajaksinkron-és-hangok) |

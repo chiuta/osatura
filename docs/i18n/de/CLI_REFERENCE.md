@@ -2515,6 +2515,34 @@ tip distance 12.35 -> 0.34 in 4 step(s)
 wrote out.json
 ```
 
+### `signature`
+
+**Synopsis:** `osatura signature learn <out.json> <project.json>...`
+
+Lernt aus Ihren eigenen Projekten, wie Sie keyen, und speichert das in einer einfachen JSON-Datei auf Ihrem Rechner. Gemessen werden die Rotationskeys der Knochen: die Zeit zwischen Keys, die Geschwindigkeit der Bewegungen, wie oft eine Pose gehalten wird, wie oft Keys einen Ease, eine handgeformte Bézierkurve oder einen Step nutzen, wie oft eine Bewegung überschwingt und zurückkommt und wie oft eine große Bewegung mit einer kleinen Gegenbewegung beginnt. Es ist Statistik, kein trainiertes Netz, es sagt also genau, was es gemessen hat. Projekte ohne Rotationskeys von Knochen werden übersprungen, und die Zählung sagt es. `signature check` (siehe unten) vergleicht ein Projekt damit.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Synopsis:** `osatura signature check <project.json> <signature.json> [--json]`
+
+Vergleicht ein Projekt mit einer von `signature learn` erstellten Signatur und gibt für jedes Maß den Wert des Projekts, Ihren üblichen Wert und Bereich und aus, ob er üblich, niedriger oder höher ist. Stehen drei oder mehr Projekte hinter einem Maß, ist der Bereich der Mittelwert plus/minus zwei Standardabweichungen (mindestens 15 % des Mittelwerts); bei weniger sind es feste 35 % um den Mittelwert, weil sich aus ein oder zwei Projekten keine Streuung schätzen lässt. Es berichtet nur; es ändert das Projekt nicht, und außerhalb Ihres Bereichs zu liegen ist kein Fehler: Eine Verfolgungsszene darf schneller sein als ein Wiegenlied.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3120,6 +3148,8 @@ Jeder Befehl mit einer einzeiligen Zusammenfassung und dem Abschnitt, der ihn do
 | `pack-record` | speichert Knochendrehungen eines Bereichs in einem Bewegungspaket, nach Rolle | [14](#14-qualitätssicherung) |
 | `pack-apply` | spielt einen Take eines Pakets auf jedem Skelett mit den Rollen ab | [14](#14-qualitätssicherung) |
 | `reach` | kleinste Änderung der Rotationskeys, die die Spitze eines Knochens bei einem Frame an einen Punkt bringt | [14](#14-qualitätssicherung) |
+| `signature` | lernt aus eigenen Projekten, wie Sie keyen (Abstand, Tempo, Halten, Easing, Überschwingen, Antizipation) | [14](#14-qualitätssicherung) |
+| `signature check` | welche Maße eines Projekts außerhalb Ihres üblichen Bereichs liegen | [14](#14-qualitätssicherung) |
 | `soft-scale` | proportionales Skalieren einer Auswahl | [7](#7-physik-cloth-und-deformer) |
 | `sound` | Sound-Spuren des Projekts: list, add, edit, remove, mix | [8](#8-audio-lippensynchronisation-und-sounds) |
 | `speech-motion` | additive Nicker und Augenbrauen-Heber, getaktet auf ausgerichtete Wörter | [8](#8-audio-lippensynchronisation-und-sounds) |

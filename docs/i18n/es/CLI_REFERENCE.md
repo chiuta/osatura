@@ -2516,6 +2516,34 @@ tip distance 12.35 -> 0.34 in 4 step(s)
 wrote out.json
 ```
 
+### `signature`
+
+**Sinopsis:** `osatura signature learn <out.json> <project.json>...`
+
+Aprende cómo pones las claves, a partir de tus propios proyectos, y lo guarda en un simple archivo JSON en tu máquina. Mide las rotaciones clave de los huesos: el tiempo entre claves, la velocidad de los movimientos, cada cuánto se mantiene una pose, cada cuánto las claves usan un ease, una bézier hecha a mano o un escalón, cada cuánto un movimiento se pasa y vuelve, y cada cuánto un gran movimiento empieza con un pequeño contramovimiento. Es estadística, no una red entrenada, así que dice exactamente qué midió. Los proyectos sin rotaciones clave de huesos se omiten y el recuento lo dice. `signature check` (véase abajo) compara un proyecto con ella.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Sinopsis:** `osatura signature check <project.json> <signature.json> [--json]`
+
+Compara un proyecto con una firma hecha por `signature learn` e imprime, para cada medida, el valor del proyecto, tu valor y rango habituales y si es habitual, más bajo o más alto. Con tres o más proyectos detrás de una medida el rango es la media más o menos dos desviaciones típicas (al menos el 15 % de la media); con menos es un 35 % fijo alrededor de la media, porque una dispersión no se puede estimar con uno o dos proyectos. Informa; no cambia el proyecto, y salirse de tu rango no es un fallo: una escena de persecución puede ser más rápida que una nana.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3119,6 +3147,8 @@ Cada comando con un resumen de una línea y la sección que lo documenta. Los su
 | `pack-record` | guarda rotaciones de huesos de un rango en un paquete de movimiento, por papel | [14](#14-control-de-calidad) |
 | `pack-apply` | reproduce una toma de un paquete en cualquier esqueleto que tenga los papeles | [14](#14-control-de-calidad) |
 | `reach` | el cambio más pequeño de claves de rotación que lleva la punta de un hueso a un punto en un fotograma | [14](#14-control-de-calidad) |
+| `signature` | aprende cómo pones las claves (separación, velocidad, pausas, ease, rebasamiento, anticipación) | [14](#14-control-de-calidad) |
+| `signature check` | qué medidas de un proyecto se salen de tu rango habitual | [14](#14-control-de-calidad) |
 | `soft-scale` | escalado proporcional de una selección | [7](#7-física-tela-y-deformadores) |
 | `sound` | pistas de sonido del proyecto: list, add, edit, remove, mix | [8](#8-audio-lip-sync-y-sonidos) |
 | `speech-motion` | asentimientos y alzamientos de cejas aditivos temporizados sobre las palabras alineadas | [8](#8-audio-lip-sync-y-sonidos) |

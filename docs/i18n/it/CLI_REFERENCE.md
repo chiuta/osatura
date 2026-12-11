@@ -2516,6 +2516,34 @@ tip distance 12.35 -> 0.34 in 4 step(s)
 wrote out.json
 ```
 
+### `signature`
+
+**Sintassi:** `osatura signature learn <out.json> <project.json>...`
+
+Impara come inserisci le chiavi, dai tuoi progetti, e lo conserva in un semplice file JSON sulla tua macchina. Misura le rotazioni chiave delle ossa: il tempo tra le chiavi, la velocità dei movimenti, quanto spesso una posa è tenuta, quanto spesso le chiavi usano un ease, una bezier fatta a mano o uno scalino, quanto spesso un movimento supera il bersaglio e torna indietro, e quanto spesso un grande movimento inizia con un piccolo contro-movimento. Sono statistiche, non una rete addestrata, quindi dice esattamente cosa ha misurato. I progetti senza rotazioni chiave di ossa sono saltati e il conteggio lo dice. `signature check` (vedi sotto) confronta un progetto con essa.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Sintassi:** `osatura signature check <project.json> <signature.json> [--json]`
+
+Confronta un progetto con una firma creata da `signature learn` e stampa, per ogni misura, il valore del progetto, il tuo valore e intervallo abituali e se è abituale, più basso o più alto. Con tre o più progetti dietro una misura l'intervallo è la media più o meno due deviazioni standard (almeno il 15 % della media); con meno è un 35 % fisso attorno alla media, perché una dispersione non si stima da uno o due progetti. Riporta; non modifica il progetto, e stare fuori dal tuo intervallo non è un difetto: una scena d'inseguimento può essere più veloce di una ninna nanna.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
 ### `golden`
 
 **Sintassi:**
@@ -3119,6 +3147,8 @@ Ogni comando con un riepilogo di una riga e la sezione che lo documenta. I sotto
 | `pack-record` | memorizza le rotazioni delle ossa di un intervallo in un pacchetto di movimento, per ruolo | [14](#14-controllo-qualità) |
 | `pack-apply` | riproduce un take di un pacchetto su qualsiasi scheletro che abbia i ruoli | [14](#14-controllo-qualità) |
 | `reach` | la modifica più piccola delle chiavi di rotazione che porta la punta di un osso in un punto a un fotogramma | [14](#14-controllo-qualità) |
+| `signature` | impara come inserisci le chiavi (distanza, velocità, pause, ease, superamento, anticipazione) | [14](#14-controllo-qualità) |
+| `signature check` | quali misure di un progetto escono dal tuo intervallo abituale | [14](#14-controllo-qualità) |
 | `soft-scale` | scala proporzionale di una selezione | [7](#7-fisica-cloth-e-deformatori) |
 | `sound` | tracce sonore del progetto: list, add, edit, remove, mix | [8](#8-audio-lip-sync-e-suoni) |
 | `speech-motion` | cenni del capo e sopracciglia sollevate additivi temporizzati sulle parole allineate | [8](#8-audio-lip-sync-e-suoni) |

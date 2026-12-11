@@ -2516,6 +2516,34 @@ tip distance 12.35 -> 0.34 in 4 step(s)
 wrote out.json
 ```
 
+### `signature`
+
+**Sinopsis:** `osatura signature learn <out.json> <project.json>...`
+
+Învață cum cheiezi, din proiectele tale, și păstrează asta într-un fișier JSON simplu pe mașina ta. Măsoară rotațiile cheie ale oaselor: timpul dintre chei, viteza mișcărilor, cât de des o poză este ținută, cât de des cheile folosesc un ease, un bezier făcut de mână sau un pas, cât de des o mișcare depășește ținta și revine, și cât de des o mișcare mare începe cu o contra-mișcare mică. Sunt statistici, nu o rețea antrenată, deci spune exact ce a măsurat. Proiectele fără rotații cheie de oase sunt sărite, iar numărătoarea o spune. `signature check` (vezi mai jos) compară un proiect cu ea.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Sinopsis:** `osatura signature check <project.json> <signature.json> [--json]`
+
+Compară un proiect cu o semnătură făcută de `signature learn` și tipărește, pentru fiecare măsură, valoarea proiectului, valoarea și intervalul tău obișnuit și dacă este obișnuită, mai mică sau mai mare. Cu trei sau mai multe proiecte în spatele unei măsuri, intervalul este media plus sau minus două abateri standard (cel puțin 15 % din medie); cu mai puține este un 35 % fix în jurul mediei, pentru că o împrăștiere nu poate fi estimată din unul sau două proiecte. Raportează; nu schimbă proiectul, iar a fi în afara intervalului tău nu este o greșeală: o scenă de urmărire are voie să fie mai rapidă decât un cântec de leagăn.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3121,6 +3149,8 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `pack-record` | stochează rotațiile oaselor dintr-un interval de cadre într-un pachet de mișcare, după rol | [14](#14-asigurarea-calității) |
 | `pack-apply` | redă un take dintr-un pachet de mișcare pe orice schelet care are rolurile | [14](#14-asigurarea-calității) |
 | `reach` | cea mai mică schimbare de chei de rotație care pune vârful unui os într-un punct la un cadru | [14](#14-asigurarea-calității) |
+| `signature` | învață cum cheiezi (distanță, viteză, pauze, ease, depășire, anticipare) din proiectele tale | [14](#14-asigurarea-calității) |
+| `signature check` | ce măsuri ale unui proiect ies din intervalul tău obișnuit | [14](#14-asigurarea-calității) |
 | `soft-scale` | scalare proporțională a unei selecții | [7](#7-fizică-cloth-și-deformatoare) |
 | `sound` | piste de sunet ale proiectului: list, add, edit, remove, mix | [8](#8-audio-lip-sync-și-sunete) |
 | `speech-motion` | încuviințări și ridicări de sprâncene aditive, temporizate pe cuvintele aliniate | [8](#8-audio-lip-sync-și-sunete) |

@@ -2532,6 +2532,34 @@ tip distance 12.35 -> 0.34 in 4 step(s)
 wrote out.json
 ```
 
+### `signature`
+
+**Synopsis:** `osatura signature learn <out.json> <project.json>...`
+
+Learns how you key, from your own projects, and keeps it in a plain JSON file on your machine. It measures the keyed bone rotations: the time between keys, the speed of moves, how often a pose is held, how often keys use an ease, a hand-shaped bezier or a step, how often a move overshoots and settles back, and how often a big move starts with a small counter-move. It is statistics, not a trained network, so it states exactly what it measured. Projects without keyed bone rotations are skipped and the count says so. `signature check` (see below) compares a project with it.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Synopsis:** `osatura signature check <project.json> <signature.json> [--json]`
+
+Compares a project with a signature made by `signature learn` and prints, for each measure, the project's value, your usual value and range, and whether it is usual, lower or higher. With three or more projects behind a measure the range is the mean plus or minus two standard deviations (at least 15 % of the mean); with fewer it is a fixed 35 % around the mean, because a spread cannot be estimated from one or two projects. It reports; it does not change the project, and being outside your range is not a fault: a chase scene is allowed to be faster than a lullaby.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3137,6 +3165,8 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `pack-record` | store bone rotations of a frame range in a motion pack, keyed by role | [14](#14-quality-assurance) |
 | `pack-apply` | play a motion pack take on any rig that has the roles | [14](#14-quality-assurance) |
 | `reach` | the smallest change of rotation keys that puts the tip of a bone at a point at one frame | [14](#14-quality-assurance) |
+| `signature` | learn how you key (spacing, speed, holds, easing, overshoot, anticipation) from your own projects | [14](#14-quality-assurance) |
+| `signature check` | which measures of a project fall outside your usual range | [14](#14-quality-assurance) |
 | `soft-scale` | proportional scaling of a selection | [7](#7-physics-cloth-and-deformers) |
 | `sound` | project sound tracks: list, add, edit, remove, mix | [8](#8-audio-lip-sync-and-sounds) |
 | `speech-motion` | additive nods and brow raises timed on aligned words | [8](#8-audio-lip-sync-and-sounds) |

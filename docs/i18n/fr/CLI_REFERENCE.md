@@ -2516,6 +2516,34 @@ tip distance 12.35 -> 0.34 in 4 step(s)
 wrote out.json
 ```
 
+### `signature`
+
+**Synopsis :** `osatura signature learn <out.json> <project.json>...`
+
+Apprend comment vous posez vos clés, à partir de vos propres projets, et le garde dans un simple fichier JSON sur votre machine. Il mesure les rotations d'os clés : le temps entre les clés, la vitesse des mouvements, la fréquence des poses tenues, la fréquence des clés avec un ease, un bézier dessiné à la main ou un palier, la fréquence des mouvements qui dépassent puis reviennent, et celle des grands mouvements qui commencent par un petit contre-mouvement. Ce sont des statistiques, pas un réseau entraîné, il dit donc exactement ce qu'il a mesuré. Les projets sans rotations d'os clés sont ignorés et le décompte le dit. `signature check` (voir plus bas) compare un projet avec elle.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Synopsis :** `osatura signature check <project.json> <signature.json> [--json]`
+
+Compare un projet avec une signature faite par `signature learn` et affiche, pour chaque mesure, la valeur du projet, votre valeur et votre plage habituelles, et si elle est habituelle, plus basse ou plus haute. Avec trois projets ou plus derrière une mesure, la plage est la moyenne plus ou moins deux écarts types (au moins 15 % de la moyenne) ; avec moins, c'est 35 % fixes autour de la moyenne, car une dispersion ne s'estime pas sur un ou deux projets. Il rapporte ; il ne modifie pas le projet, et sortir de votre plage n'est pas une faute : une scène de poursuite a le droit d'être plus rapide qu'une berceuse.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
 ### `golden`
 
 **Synopsis :**
@@ -3121,6 +3149,8 @@ Chaque commande avec un résumé d'une ligne et la section qui la documente. Les
 | `pack-record` | stocker les rotations d'os d'une plage d'images dans un pack de mouvement, par rôle | [14](#14-assurance-qualité) |
 | `pack-apply` | jouer une prise d'un pack de mouvement sur tout squelette qui a les rôles | [14](#14-assurance-qualité) |
 | `reach` | le plus petit changement de clés de rotation qui place l'extrémité d'un os en un point à une image | [14](#14-assurance-qualité) |
+| `signature` | apprendre comment vous posez vos clés (espacement, vitesse, tenues, ease, dépassement, anticipation) | [14](#14-assurance-qualité) |
+| `signature check` | quelles mesures d'un projet sortent de votre plage habituelle | [14](#14-assurance-qualité) |
 | `soft-scale` | mise à l'échelle proportionnelle d'une sélection | [7](#7-physique-tissu-et-déformateurs) |
 | `sound` | pistes sonores du projet : list, add, edit, remove, mix | [8](#8-audio-synchronisation-labiale-et-sons) |
 | `speech-motion` | hochements de tête et haussements de sourcils additifs cadencés sur les mots alignés | [8](#8-audio-synchronisation-labiale-et-sons) |

@@ -176,6 +176,7 @@ pub mod carry;
 pub mod describe;
 pub mod psd;
 pub mod reach;
+pub mod signature;
 pub mod rigstress;
 pub mod roles;
 pub mod sonify;
