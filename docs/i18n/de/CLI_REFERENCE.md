@@ -2582,6 +2582,31 @@ sarba-basic      8 event(s), 150 beats per minute
 batuta-stamps    5 event(s), 132 beats per minute
 ```
 
+### `crowd bake`
+
+**Synopsis:** `osatura crowd bake <project.json> <out.json> <crowd.json> <log.json> [--tolerance N] [--json]`
+
+Kollektives Puppenspiel, offline: Mehrere Menschen steuern je ein benanntes Bedienelement einer Figur. Die Crowd-Datei listet die Bedienelemente (`slots`: Name, Ziel, Eigenschaft und Ausgabebereich), wer an welchem sitzt (`seats`, ein Platz pro Person), wie mehrere Personen an einem Element zusammengefasst werden (`aggregate`: `mean` oder `median`, der gegen eine Person resistent ist, die ins Extrem drückt), wie viele Einträge pro Sekunde eine Person senden darf (`max_rate`, Standard 30) und das Zusammenführungsfenster (`window`, Standard 1/24 s). Das Log ist ein JSON-Array aus `{who, slot, value, time}`. Einträge von Personen ohne Platz, an einen fremden Slot, mit einem Wert außerhalb 0..1 oder nicht endlich oder über der Rate werden verworfen und gezählt, nie gebacken. Die zusammengeführte Darbietung wird vom Live-Input-Baker in Keys gebacken, Sperren werden also beachtet, und bei einem Fehler wird nichts geschrieben. Der Befehl öffnet keine Netzwerkverbindung: Ein Live-Relay bräuchte eine eigene Prüfung von Authentifizierung und Missbrauchsabwehr, und jedes Log, das es aufzeichnet, lässt sich hier abspielen.
+
+```
+$ osatura crowd bake person.json out.json crowd.json log.json
+48 of 1272 entries accepted; dropped: 1200 unknown person, 12 wrong slot, 12 bad value, 0 over the rate
+  arm              36 entries
+  head             12 entries
+baked 2 channel(s), 56 key(s); wrote out.json
+```
+
+### `crowd sim`
+
+**Synopsis:** `osatura crowd sim <crowd.json> <log.json> [--seconds N] [--seed N] [--abusive]`
+
+Schreibt eine erfundene Darbietung für eine Crowd-Datei, um sie auszuprobieren, bevor sich jemand verbindet: Jede sitzende Person wandert mit 10 Einträgen pro Sekunde über ihr eigenes Bedienelement, `--seconds` lang (Standard 10, höchstens 600), bei gleichem `--seed` gleich. Mit `--abusive` kommt hinzu, was eine feindselige Menge senden würde: ein unbekannter Absender, der mit tausend Einträgen pro Sekunde flutet, eine sitzende Person, die auf das Element eines anderen schreibt, und Werte weit außerhalb 0..1. `crowd bake` verwirft und zählt all das, das Ergebnis ist also dasselbe wie ohne `--abusive`.
+
+```
+$ osatura crowd sim crowd.json log.json --seconds 10 --abusive
+wrote log.json (10600 entries)
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3192,6 +3217,8 @@ Jeder Befehl mit einer einzeiligen Zusammenfassung und dem Abschnitt, der ihn do
 | `dance apply` | übersetzt eine Tanzpartitur in Beinrotationskeys auf jedem Seitenansicht-Skelett mit Beinrollen | [14](#14-qualitätssicherung) |
 | `dance staff` | die Partitur als Textsystem, eine Spalte pro Bein | [14](#14-qualitätssicherung) |
 | `dance library` | listet die kurzen Beispielschrittmuster auf oder gibt eines als Partiturtext aus | [14](#14-qualitätssicherung) |
+| `crowd bake` | führt ein Log vieler Menschen, die benannte Bedienelemente steuern, zu Keys zusammen | [14](#14-qualitätssicherung) |
+| `crowd sim` | eine erfundene Darbietung für eine Crowd-Datei; --abusive fügt einen Flutenden, einen Eindringling und Werte außerhalb des Bereichs hinzu | [14](#14-qualitätssicherung) |
 | `soft-scale` | proportionales Skalieren einer Auswahl | [7](#7-physik-cloth-und-deformer) |
 | `sound` | Sound-Spuren des Projekts: list, add, edit, remove, mix | [8](#8-audio-lippensynchronisation-und-sounds) |
 | `speech-motion` | additive Nicker und Augenbrauen-Heber, getaktet auf ausgerichtete Wörter | [8](#8-audio-lippensynchronisation-und-sounds) |

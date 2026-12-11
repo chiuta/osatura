@@ -189,6 +189,42 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             println!("wrote {out}: {} event(s) on {} leg bone track(s)", s.events.len(), r.played);
             Ok(())
         }
+        ["crowd", "sim", crowd, out] => {
+            use osatura_core::crowd;
+            guard_out(crowd, out)?;
+            let c = crowd::Crowd::from_json(&read_small(crowd)?)?;
+            let log = crowd::simulate(&c, num(a, "--seconds", 10.0)?, num(a, "--seed", 1.0)? as u64, a.flags.iter().any(|f| f == "--abusive"))?;
+            fwrite(out, serde_json::to_string(&log).map_err(|e| e.to_string())?)?;
+            println!("wrote {out} ({} entries)", log.len());
+            Ok(())
+        }
+        ["crowd", "bake", path, out, crowd, log] => {
+            use osatura_core::crowd;
+            guard_out(path, out)?;
+            let c = crowd::Crowd::from_json(&read_small(crowd)?)?;
+            let md = fs::metadata(log).map_err(|e| format!("cannot read {log}: {e}"))?;
+            if md.len() > 200_000_000 {
+                return Err(format!("{log} is larger than 200 MB"));
+            }
+            let entries: Vec<crowd::Entry> = serde_json::from_str(&fs::read_to_string(log).map_err(|e| format!("cannot read {log}: {e}"))?).map_err(|e| format!("bad log: {e} (a JSON array of {{who, slot, value, time}})"))?;
+            let (events, rep) = crowd::merge(&c, &entries)?;
+            let mut p = load_project(path)?;
+            let b = osatura_core::liveinput::bake(&mut p, &events, &c.mapping(), None, num(a, "--tolerance", 0.0)?)?;
+            write_json(&p, out)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&rep).map_err(|e| e.to_string())?);
+            } else {
+                println!("{} of {} entries accepted; dropped: {} unknown person, {} wrong slot, {} bad value, {} over the rate", rep.accepted, rep.entries, rep.unknown_person, rep.wrong_slot, rep.bad_value, rep.rate_limited);
+                for (s, n) in &rep.per_slot {
+                    println!("  {s:<16} {n} entries");
+                }
+                if !rep.silent_slots.is_empty() {
+                    println!("  no input for: {}", rep.silent_slots.join(", "));
+                }
+                println!("baked {} channel(s), {} key(s); wrote {out}", b.channels, b.param_keys);
+            }
+            Ok(())
+        }
         ["take-list", lib] => {
             let l = load_library(lib)?;
             for t in &l.takes { println!("{} ({} frames, {} tracks)", t.name, t.length, t.tracks.len()); }
@@ -666,4 +702,13 @@ fn dance_text(arg: &str) -> Result<String, String> {
         return Err(format!("{arg} is larger than 1 MB; a score is a few lines"));
     }
     fs::read_to_string(arg).map_err(|e| format!("cannot read {arg}: {e}"))
+}
+
+/// A small JSON configuration file, size-checked before it is read.
+fn read_small(path: &str) -> Result<String, String> {
+    let md = fs::metadata(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    if md.len() > 4_000_000 {
+        return Err(format!("{path} is larger than 4 MB"));
+    }
+    fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))
 }

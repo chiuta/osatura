@@ -2579,6 +2579,31 @@ sarba-basic      8 event(s), 150 beats per minute
 batuta-stamps    5 event(s), 132 beats per minute
 ```
 
+### `crowd bake`
+
+**Szintaxis:** `osatura crowd bake <project.json> <out.json> <crowd.json> <log.json> [--tolerance N] [--json]`
+
+Kollektív bábjáték, offline: többen vezérlik egy karakter egy-egy nevesített vezérlőjét. A tömegfájl felsorolja a vezérlőket (`slots`: név, cél, tulajdonság és kimeneti tartomány), ki melyiknél ül (`seats`, személyenként egy hely), hogyan vonódik össze több ember egy vezérlőn (`aggregate`: `mean` vagy `median`, utóbbi ellenáll annak, aki a szélsőbe nyom), egy személy legfeljebb hány bejegyzést küldhet másodpercenként (`max_rate`, alapértelmezés 30) és az egyesítési ablak (`window`, alapértelmezés 1/24 s). A napló `{who, slot, value, time}` elemek JSON-tömbje. A hely nélküli emberektől, nem a sajátjuk slotra, 0..1-en kívüli vagy nem véges értékkel, illetve az ütem fölött érkező bejegyzések eldobódnak és megszámolódnak, sosem kerülnek be. Az egyesített előadást az élő bemenet sütője kulcsokká sűríti, így a zárolások érvényesek, hiba esetén pedig semmi sem íródik ki. A parancs nem nyit hálózati kapcsolatot: egy élő közvetítő a hitelesítés és a visszaélések kezelésének saját felülvizsgálatát igényelné, és bármely általa rögzített napló itt lejátszható.
+
+```
+$ osatura crowd bake person.json out.json crowd.json log.json
+48 of 1272 entries accepted; dropped: 1200 unknown person, 12 wrong slot, 12 bad value, 0 over the rate
+  arm              36 entries
+  head             12 entries
+baked 2 channel(s), 56 key(s); wrote out.json
+```
+
+### `crowd sim`
+
+**Szintaxis:** `osatura crowd sim <crowd.json> <log.json> [--seconds N] [--seed N] [--abusive]`
+
+Kitalált előadást ír egy tömegfájlhoz, hogy kipróbálhasd, mielőtt bárki csatlakozik: minden ülő személy a saját vezérlőjén bolyong másodpercenként 10 bejegyzéssel `--seconds` ideig (alapértelmezés 10, legfeljebb 600), azonos `--seed` mellett azonosan. Az `--abusive` hozzáteszi, amit egy ellenséges tömeg küldene: egy ismeretlen feladót, amely másodpercenként ezer bejegyzéssel áraszt, egy ülő személyt, aki más vezérlőjére ír, és a 0..1-en jócskán kívüli értékeket. A `crowd bake` mindezt eldobja és megszámolja, így az eredmény ugyanaz, mint `--abusive` nélkül.
+
+```
+$ osatura crowd sim crowd.json log.json --seconds 10 --abusive
+wrote log.json (10600 entries)
+```
+
 ### `golden`
 
 **Szintaxis:**
@@ -3181,6 +3206,8 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `dance apply` | tánc-partitúrát lábforgatás-kulcsokká fordít bármely oldalnézeti, lábszerepes vázon | [14](#14-minőségbiztosítás) |
 | `dance staff` | a partitúra szöveges kottaként, lábanként egy oszlop | [14](#14-minőségbiztosítás) |
 | `dance library` | felsorolja a rövid példalépésmintákat, vagy egyet partitúraszövegként kiír | [14](#14-minőségbiztosítás) |
+| `crowd bake` | sok ember által vezérelt nevesített vezérlők naplóját kulcsokká egyesíti | [14](#14-minőségbiztosítás) |
+| `crowd sim` | kitalált előadás tömegfájlhoz; az --abusive áradót, behatolót és tartományon kívüli értékeket ad hozzá | [14](#14-minőségbiztosítás) |
 | `soft-scale` | kijelölés arányos skálázása | [7](#7-fizika-ruha-és-deformerek) |
 | `sound` | projekt hangsávjai: list, add, edit, remove, mix | [8](#8-hang-ajaksinkron-és-hangok) |
 | `speech-motion` | additív bólintások és szemöldökemelések igazított szavakra időzítve | [8](#8-hang-ajaksinkron-és-hangok) |

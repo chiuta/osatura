@@ -2599,6 +2599,31 @@ sarba-basic      8 event(s), 150 beats per minute
 batuta-stamps    5 event(s), 132 beats per minute
 ```
 
+### `crowd bake`
+
+**Synopsis:** `osatura crowd bake <project.json> <out.json> <crowd.json> <log.json> [--tolerance N] [--json]`
+
+Collective puppetry, offline: many people each drive one named control of one character. The crowd file lists the controls (`slots`: a name, a target, a property and an output range), who sits at which one (`seats`, one seat per person), how several people on one control are combined (`aggregate`: `mean` or `median`, which resists one person pushing to an extreme), the most entries one person may send per second (`max_rate`, default 30) and the merge window (`window`, default 1/24 s). The log is a JSON array of `{who, slot, value, time}`. Entries from people without a seat, to a slot that is not theirs, with a value outside 0..1 or not finite, or beyond the rate are dropped and counted, never baked. The merged performance is baked into keys by the live-input baker, so locks are respected and nothing is written on an error. This command opens no network connection: a live relay would need its own review of authentication and abuse handling, and any log it records can be replayed here.
+
+```
+$ osatura crowd bake person.json out.json crowd.json log.json
+48 of 1272 entries accepted; dropped: 1200 unknown person, 12 wrong slot, 12 bad value, 0 over the rate
+  arm              36 entries
+  head             12 entries
+baked 2 channel(s), 56 key(s); wrote out.json
+```
+
+### `crowd sim`
+
+**Synopsis:** `osatura crowd sim <crowd.json> <log.json> [--seconds N] [--seed N] [--abusive]`
+
+Writes a made-up performance for a crowd file, to try it before anyone connects: every seated person wanders on their own control at 10 entries per second for `--seconds` (default 10, at most 600), the same for the same `--seed`. With `--abusive` it adds what a hostile crowd would send: an unknown sender flooding a thousand entries per second, a seated person writing to somebody else's control, and values far outside 0..1. `crowd bake` drops all of that and counts it, so the result is the same as without `--abusive`.
+
+```
+$ osatura crowd sim crowd.json log.json --seconds 10 --abusive
+wrote log.json (10600 entries)
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3209,6 +3234,8 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `dance apply` | compile a dance score to leg rotation keys on any side-view rig with leg roles | [14](#14-quality-assurance) |
 | `dance staff` | the score as a text staff, one column per leg | [14](#14-quality-assurance) |
 | `dance library` | list the short example step patterns, or print one as score text | [14](#14-quality-assurance) |
+| `crowd bake` | merge a log of many people driving named controls into keys | [14](#14-quality-assurance) |
+| `crowd sim` | a made-up performance for a crowd file; --abusive adds a flooder, a trespasser and out-of-range values | [14](#14-quality-assurance) |
 | `soft-scale` | proportional scaling of a selection | [7](#7-physics-cloth-and-deformers) |
 | `sound` | project sound tracks: list, add, edit, remove, mix | [8](#8-audio-lip-sync-and-sounds) |
 | `speech-motion` | additive nods and brow raises timed on aligned words | [8](#8-audio-lip-sync-and-sounds) |

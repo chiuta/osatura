@@ -2583,6 +2583,31 @@ sarba-basic      8 event(s), 150 beats per minute
 batuta-stamps    5 event(s), 132 beats per minute
 ```
 
+### `crowd bake`
+
+**Sinopsis:** `osatura crowd bake <project.json> <out.json> <crowd.json> <log.json> [--tolerance N] [--json]`
+
+Marionetă colectivă, offline: mai mulți oameni conduc fiecare câte un control numit al unui personaj. Fișierul de mulțime listează controalele (`slots`: un nume, o țintă, o proprietate și un interval de ieșire), cine stă la care (`seats`, un loc pe persoană), cum se combină mai mulți oameni pe același control (`aggregate`: `mean` sau `median`, care rezistă unei persoane care împinge spre extrem), numărul maxim de intrări pe secundă al unei persoane (`max_rate`, implicit 30) și fereastra de îmbinare (`window`, implicit 1/24 s). Jurnalul este un tablou JSON de `{who, slot, value, time}`. Intrările de la oameni fără loc, către un slot care nu este al lor, cu o valoare în afara 0..1 sau nefinită, ori peste rată sunt aruncate și numărate, niciodată coapte. Performanța îmbinată este coaptă în chei de către copiatorul de intrare live, deci blocările sunt respectate și nu se scrie nimic la eroare. Comanda nu deschide nicio conexiune de rețea: un releu live ar avea nevoie de propria revizuire a autentificării și a tratării abuzurilor, iar orice jurnal pe care îl înregistrează poate fi redat aici.
+
+```
+$ osatura crowd bake person.json out.json crowd.json log.json
+48 of 1272 entries accepted; dropped: 1200 unknown person, 12 wrong slot, 12 bad value, 0 over the rate
+  arm              36 entries
+  head             12 entries
+baked 2 channel(s), 56 key(s); wrote out.json
+```
+
+### `crowd sim`
+
+**Sinopsis:** `osatura crowd sim <crowd.json> <log.json> [--seconds N] [--seed N] [--abusive]`
+
+Scrie o performanță inventată pentru un fișier de mulțime, ca să-l încerci înainte să se conecteze cineva: fiecare persoană așezată rătăcește pe propriul control cu 10 intrări pe secundă timp de `--seconds` (implicit 10, cel mult 600), la fel pentru același `--seed`. Cu `--abusive` adaugă ce ar trimite o mulțime ostilă: un expeditor necunoscut care inundă cu o mie de intrări pe secundă, o persoană așezată care scrie pe controlul altcuiva și valori departe de 0..1. `crowd bake` aruncă toate acestea și le numără, deci rezultatul este același ca fără `--abusive`.
+
+```
+$ osatura crowd sim crowd.json log.json --seconds 10 --abusive
+wrote log.json (10600 entries)
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3193,6 +3218,8 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `dance apply` | compilează o partitură de dans în chei de rotație ale picioarelor pe orice schelet lateral cu roluri de picior | [14](#14-asigurarea-calității) |
 | `dance staff` | partitura ca portativ de text, o coloană pe picior | [14](#14-asigurarea-calității) |
 | `dance library` | listează tiparele scurte de pași de exemplu sau tipărește unul ca text de partitură | [14](#14-asigurarea-calității) |
+| `crowd bake` | îmbină un jurnal cu mulți oameni care conduc controale numite în chei | [14](#14-asigurarea-calității) |
+| `crowd sim` | o performanță inventată pentru un fișier de mulțime; --abusive adaugă un inundator, un intrus și valori în afara intervalului | [14](#14-asigurarea-calității) |
 | `soft-scale` | scalare proporțională a unei selecții | [7](#7-fizică-cloth-și-deformatoare) |
 | `sound` | piste de sunet ale proiectului: list, add, edit, remove, mix | [8](#8-audio-lip-sync-și-sunete) |
 | `speech-motion` | încuviințări și ridicări de sprâncene aditive, temporizate pe cuvintele aliniate | [8](#8-audio-lip-sync-și-sunete) |

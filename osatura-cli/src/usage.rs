@@ -72,6 +72,8 @@ SAFETY
   osatura dance library [NAME]   list the short example step patterns, or print one as score text
   osatura dance staff <score.txt|NAME>   the score as a text staff, one column per leg
   osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]   compile a dance score to leg rotation keys on any side-view rig with leg roles
+  osatura crowd sim <crowd.json> <log.json> [--seconds N] [--seed N] [--abusive]   a made-up performance for a crowd file; --abusive adds a flooder, a trespasser and out-of-range values
+  osatura crowd bake <project.json> <out.json> <crowd.json> <log.json> [--tolerance N] [--json]   merge a log of many people driving named controls into keys
   osatura roles <project.json> [--json]   the anatomical role of each bone, guessed from its name (head, thigh.l, spine.0 ...)
   osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]   store bone rotations of a frame range in a motion pack, keyed by role
   osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]   play a motion pack take on any rig that has the roles

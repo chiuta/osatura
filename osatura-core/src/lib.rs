@@ -173,6 +173,7 @@ pub mod noise;
 pub mod open_formats;
 pub mod adaptive;
 pub mod carry;
+pub mod crowd;
 pub mod dance;
 pub mod describe;
 pub mod psd;
