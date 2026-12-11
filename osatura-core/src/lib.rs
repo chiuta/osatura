@@ -173,6 +173,8 @@ pub mod noise;
 pub mod open_formats;
 pub mod carry;
 pub mod psd;
+pub mod rigstress;
+pub mod sonify;
 #[doc(hidden)]
 pub mod overlays;
 #[doc(hidden)]

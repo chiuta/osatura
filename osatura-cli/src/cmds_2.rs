@@ -127,6 +127,9 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             } else {
                 for x in &v {
                     println!("contract {} violated at frame {}: {}", x.contract, x.frame, x.message);
+                    if !x.hint.is_empty() {
+                        println!("    suggestion: {}", x.hint);
+                    }
                 }
                 Err(format!("{} violation(s)", v.len()))
             }

@@ -285,13 +285,99 @@ pub enum Contract {
     },
     /// A bone tip never moves faster than `px_per_frame` between consecutive frames.
     MaxSpeed { bone: String, px_per_frame: f32 },
+    /// A planted tip does not slide: over `[from, to]` it stays within `tol` px of where it was at `from`,
+    /// after allowing for ground that scrolls by `ground_dx` px per frame (0 for a character that really travels).
+    Planted {
+        bone: String,
+        from: f32,
+        to: f32,
+        tol: f32,
+        #[serde(default)]
+        ground_dx: f32,
+    },
+    /// Crude static balance in a side view: the centre of mass (each bone's midpoint weighted by its length,
+    /// over all bones or over `body`) stays, on x, between the tips of the `support` bones widened by `margin` px.
+    Balance {
+        support: Vec<String>,
+        #[serde(default)]
+        body: Vec<String>,
+        #[serde(default)]
+        margin: f32,
+        #[serde(default)]
+        from: Option<f32>,
+        #[serde(default)]
+        to: Option<f32>,
+    },
+    /// A bone points at the tip of another bone: the angle between its direction and the line from its head to
+    /// the target's tip stays within `max_deg`.
+    LookAt {
+        bone: String,
+        target: String,
+        max_deg: f32,
+        #[serde(default)]
+        from: Option<f32>,
+        #[serde(default)]
+        to: Option<f32>,
+    },
+    /// Two bones keep their distance: the segments head-to-tip of `a` and `b` never come closer than `min_distance` px.
+    Apart {
+        a: String,
+        b: String,
+        min_distance: f32,
+        #[serde(default)]
+        from: Option<f32>,
+        #[serde(default)]
+        to: Option<f32>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Violation {
     pub contract: usize,
+    /// The first frame at which the contract fails.
     pub frame: f32,
     pub message: String,
+    /// A concrete change that would remove the failure at its worst frame, in words; empty when the checker has
+    /// none to offer. It is a starting point computed from the failure alone, not a guaranteed fix.
+    pub hint: String,
+}
+
+/// Head and tip of a bone in stage space.
+fn segment(e: &Engine, frame: f32, bone: usize) -> (Vec2, Vec2) {
+    let f = e.evaluate(frame);
+    (f.world[bone].apply(Vec2::new(0.0, 0.0)), f.world[bone].apply(Vec2::new(e.project.bones[bone].length, 0.0)))
+}
+
+fn sub(a: Vec2, b: Vec2) -> Vec2 {
+    Vec2::new(a.x - b.x, a.y - b.y)
+}
+
+/// Distance from point `p` to segment `a`-`b`.
+fn point_segment(p: Vec2, a: Vec2, b: Vec2) -> f32 {
+    let ab = sub(b, a);
+    let l2 = ab.dot(ab);
+    let t = if l2 <= 1e-12 { 0.0 } else { (sub(p, a).dot(ab) / l2).clamp(0.0, 1.0) };
+    p.distance(Vec2::new(a.x + ab.x * t, a.y + ab.y * t))
+}
+
+/// Distance between segments `a0`-`a1` and `b0`-`b1` (0 when they cross).
+fn segment_distance(a0: Vec2, a1: Vec2, b0: Vec2, b1: Vec2) -> f32 {
+    let cross = |o: Vec2, p: Vec2, q: Vec2| (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+    let (d1, d2, d3, d4) = (cross(b0, b1, a0), cross(b0, b1, a1), cross(a0, a1, b0), cross(a0, a1, b1));
+    if d1 * d2 < 0.0 && d3 * d4 < 0.0 {
+        return 0.0;
+    }
+    point_segment(a0, b0, b1).min(point_segment(a1, b0, b1)).min(point_segment(b0, a0, a1)).min(point_segment(b1, a0, a1))
+}
+
+/// Whole frames in `[from, to]` clipped to the timeline; an error when the range is empty or not finite.
+fn frame_range(p: &crate::project::Project, i: usize, from: Option<f32>, to: Option<f32>) -> Result<(u32, u32), String> {
+    let last = p.frames.saturating_sub(1) as f32;
+    let (a, b) = (from.unwrap_or(0.0), to.unwrap_or(last));
+    if !(a.is_finite() && b.is_finite()) || a > b || b < 0.0 || a > p.frames as f32 {
+        return Err(format!("contract {i}: the frame range {a}..{b} is empty or outside the timeline (0..{})", p.frames));
+    }
+    Ok((a.max(0.0).ceil() as u32, b.min(p.frames as f32).floor() as u32))
 }
 
 fn tip(e: &Engine, frame: f32, bone: usize) -> Vec2 {
@@ -312,7 +398,7 @@ pub fn check_contracts(e: &Engine, contracts: &[Contract]) -> Result<Vec<Violati
                     let pb = b.world[bi].apply(Vec2::new(bone.length, 0.0));
                     let d = pa.distance(pb);
                     if d > *tol {
-                        out.push(Violation { contract: i, frame: p.frames as f32, message: format!("bone '{}' ends {d:.1} px away from where it started (tolerance {tol})", bone.name) });
+                        out.push(Violation { contract: i, frame: p.frames as f32, message: format!("bone '{}' ends {d:.1} px away from where it started (tolerance {tol})", bone.name), hint: "run loop-solve, or copy the first key of each channel to the last frame".into() });
                     }
                 }
             }
@@ -327,7 +413,7 @@ pub fn check_contracts(e: &Engine, contracts: &[Contract]) -> Result<Vec<Violati
                     let t = tip(e, f, bi);
                     let v = if axis == "x" { t.x } else { t.y };
                     if min.is_some_and(|m| v < m - 1e-3) || max.is_some_and(|m| v > m + 1e-3) {
-                        out.push(Violation { contract: i, frame: f, message: format!("tip of '{bone}' has {axis} = {v:.1}, outside [{}, {}]", fmt_opt(*min), fmt_opt(*max)) });
+                        out.push(Violation { contract: i, frame: f, message: format!("tip of '{bone}' has {axis} = {v:.1}, outside [{}, {}]", fmt_opt(*min), fmt_opt(*max)), hint: String::new() });
                         break; // one report per contract keeps output readable
                     }
                     f += 1.0;
@@ -340,10 +426,138 @@ pub fn check_contracts(e: &Engine, contracts: &[Contract]) -> Result<Vec<Violati
                     let t = tip(e, f as f32, bi);
                     let d = t.distance(prev);
                     if d > *px_per_frame {
-                        out.push(Violation { contract: i, frame: f as f32, message: format!("tip of '{bone}' moves {d:.1} px/frame (limit {px_per_frame})") });
+                        out.push(Violation { contract: i, frame: f as f32, message: format!("tip of '{bone}' moves {d:.1} px/frame (limit {px_per_frame})"), hint: format!("spread the move over at least {} frame(s) more around frame {f}", ((d / px_per_frame.max(1e-6)).ceil() as i64 - 1).max(1)) });
                         break;
                     }
                     prev = t;
+                }
+            }
+            Contract::Planted { bone, from, to, tol, ground_dx } => {
+                let bi = bone_idx(bone)?;
+                if !(tol.is_finite() && *tol >= 0.0 && ground_dx.is_finite()) {
+                    return Err(format!("contract {i}: tol must be a non-negative number and ground_dx a number"));
+                }
+                let (f0, f1) = frame_range(p, i, Some(*from), Some(*to))?;
+                let start = tip(e, f0 as f32, bi);
+                let (mut first, mut worst): (Option<u32>, (f32, u32, Vec2)) = (None, (0.0, f0, Vec2::new(0.0, 0.0)));
+                for f in f0..=f1 {
+                    let t = tip(e, f as f32, bi);
+                    let want = Vec2::new(start.x + ground_dx * (f - f0) as f32, start.y);
+                    let d = t.distance(want);
+                    if d > *tol && first.is_none() {
+                        first = Some(f);
+                    }
+                    if d > worst.0 {
+                        worst = (d, f, sub(want, t));
+                    }
+                }
+                if let Some(f) = first {
+                    out.push(Violation {
+                        contract: i,
+                        frame: f as f32,
+                        message: format!("planted tip of '{bone}' slides: {:.1} px off at frame {} (tolerance {tol}; first over at frame {f})", worst.0, worst.1),
+                        hint: format!("at frame {} move the tip of '{bone}' by ({:.1}, {:.1}) px (an IK target or a pin held over frames {f0}..{f1} keeps it there; see: footlock)", worst.1, worst.2.x, worst.2.y),
+                    });
+                }
+            }
+            Contract::Balance { support, body, margin, from, to } => {
+                if support.is_empty() {
+                    return Err(format!("contract {i}: balance needs at least one support bone"));
+                }
+                if !margin.is_finite() {
+                    return Err(format!("contract {i}: margin must be a number"));
+                }
+                let sup: Vec<usize> = support.iter().map(|n| bone_idx(n)).collect::<Result<_, _>>()?;
+                let bod: Vec<usize> = if body.is_empty() { (0..p.bones.len()).collect() } else { body.iter().map(|n| bone_idx(n)).collect::<Result<_, _>>()? };
+                let mass: f32 = bod.iter().map(|b| p.bones[*b].length.abs()).sum();
+                if mass <= 1e-6 {
+                    return Err(format!("contract {i}: the body bones have no length, so there is no centre of mass"));
+                }
+                let (f0, f1) = frame_range(p, i, *from, *to)?;
+                let (mut first, mut worst): (Option<u32>, (f32, u32)) = (None, (0.0, f0));
+                for f in f0..=f1 {
+                    let fr = e.evaluate(f as f32);
+                    let com: f32 = bod.iter().map(|b| { let l = p.bones[*b].length; fr.world[*b].apply(Vec2::new(l * 0.5, 0.0)).x * l.abs() }).sum::<f32>() / mass;
+                    let xs: Vec<f32> = sup.iter().map(|b| fr.world[*b].apply(Vec2::new(p.bones[*b].length, 0.0)).x).collect();
+                    let (lo, hi) = (xs.iter().copied().fold(f32::INFINITY, f32::min) - margin, xs.iter().copied().fold(f32::NEG_INFINITY, f32::max) + margin);
+                    // signed: how far the centre of mass must move to come back over the support
+                    let off = if com < lo { lo - com } else if com > hi { hi - com } else { 0.0 };
+                    if off != 0.0 && first.is_none() {
+                        first = Some(f);
+                    }
+                    if off.abs() > worst.0.abs() {
+                        worst = (off, f);
+                    }
+                }
+                if let Some(f) = first {
+                    out.push(Violation {
+                        contract: i,
+                        frame: f as f32,
+                        message: format!("centre of mass is {:.1} px outside the support at frame {} (first outside at frame {f})", worst.0.abs(), worst.1),
+                        hint: format!("at frame {} shift the body by {:+.1} px in x (for instance the root bone's offset), or move a support foot the other way", worst.1, worst.0),
+                    });
+                }
+            }
+            Contract::LookAt { bone, target, max_deg, from, to } => {
+                let (bi, ti) = (bone_idx(bone)?, bone_idx(target)?);
+                if !(max_deg.is_finite() && *max_deg >= 0.0) {
+                    return Err(format!("contract {i}: max_deg must be a non-negative number"));
+                }
+                let (f0, f1) = frame_range(p, i, *from, *to)?;
+                let (mut first, mut worst): (Option<u32>, (f32, u32)) = (None, (0.0, f0));
+                for f in f0..=f1 {
+                    let (head, tp) = segment(e, f as f32, bi);
+                    let goal = tip(e, f as f32, ti);
+                    let (d, g) = (sub(tp, head), sub(goal, head));
+                    if d.length() < 1e-6 || g.length() < 1e-6 {
+                        continue; // no direction to compare
+                    }
+                    // signed angle from the bone's direction to the goal direction, degrees, in -180..180
+                    let ang = (d.x * g.y - d.y * g.x).atan2(d.dot(g)).to_degrees();
+                    if ang.abs() > *max_deg && first.is_none() {
+                        first = Some(f);
+                    }
+                    if ang.abs() > worst.0.abs() {
+                        worst = (ang, f);
+                    }
+                }
+                if let Some(f) = first {
+                    out.push(Violation {
+                        contract: i,
+                        frame: f as f32,
+                        message: format!("'{bone}' points {:.1}° away from the tip of '{target}' at frame {} (limit {max_deg}°; first over at frame {f})", worst.0.abs(), worst.1),
+                        hint: format!("at frame {} rotate '{bone}' by {:+.1}° (add that to its bone_angle key there)", worst.1, worst.0),
+                    });
+                }
+            }
+            Contract::Apart { a, b, min_distance, from, to } => {
+                let (ai, bi) = (bone_idx(a)?, bone_idx(b)?);
+                if ai == bi {
+                    return Err(format!("contract {i}: apart needs two different bones"));
+                }
+                if !(min_distance.is_finite() && *min_distance >= 0.0) {
+                    return Err(format!("contract {i}: min_distance must be a non-negative number"));
+                }
+                let (f0, f1) = frame_range(p, i, *from, *to)?;
+                let (mut first, mut worst): (Option<u32>, (f32, u32)) = (None, (f32::INFINITY, f0));
+                for f in f0..=f1 {
+                    let (a0, a1) = segment(e, f as f32, ai);
+                    let (b0, b1) = segment(e, f as f32, bi);
+                    let d = segment_distance(a0, a1, b0, b1);
+                    if d < *min_distance && first.is_none() {
+                        first = Some(f);
+                    }
+                    if d < worst.0 {
+                        worst = (d, f);
+                    }
+                }
+                if let Some(f) = first {
+                    out.push(Violation {
+                        contract: i,
+                        frame: f as f32,
+                        message: format!("'{a}' and '{b}' come within {:.1} px at frame {} (minimum {min_distance}; first under at frame {f})", worst.0, worst.1),
+                        hint: format!("at frame {} move them {:.1} px further apart", worst.1, min_distance - worst.0),
+                    });
                 }
             }
         }
@@ -688,5 +902,68 @@ mod tests {
         // a well-animated move gets no advice
         p.channels = vec![Channel::keys("upper", Prop::BoneAngle, Track::with_keys(&[(0.0, 0.0, Ease::EaseInOut), (4.0, -8.0, Ease::Back { overshoot: 1.2 }), (20.0, 40.0, Ease::EaseInOut)]))];
         assert!(coach(&p).is_empty(), "{:?}", coach(&p));
+    }
+
+    #[test]
+    fn planted_balance_look_at_and_apart_hold_fail_and_hint() {
+        let mut p = arm_project();
+        p.bones.push(Bone::new("prop", None, 1.0, Vec2::new(160.0, 160.0), 0.0));
+        let still = Engine::new(p.clone()).unwrap();
+        let planted = |dx: f32| Contract::Planted { bone: "lower".into(), from: 0.0, to: 47.0, tol: 0.5, ground_dx: dx };
+        let all = [
+            planted(0.0),
+            Contract::Balance { support: vec!["root".into()], body: vec![], margin: 20.0, from: None, to: None },
+            Contract::LookAt { bone: "upper".into(), target: "lower".into(), max_deg: 1.0, from: None, to: None },
+            Contract::Apart { a: "upper".into(), b: "prop".into(), min_distance: 10.0, from: None, to: None },
+        ];
+        assert!(check_contracts(&still, &all).unwrap().is_empty());
+
+        // the arm swings: the "planted" tip slides, worst at the top of the swing
+        let mut swing = p.clone();
+        swing.channels = vec![Channel::keys("upper", Prop::BoneAngle, Track::with_keys(&[(0.0, 0.0, Ease::Linear), (24.0, 60.0, Ease::Linear), (47.0, 0.0, Ease::Linear)]))];
+        let v = check_contracts(&Engine::new(swing).unwrap(), &[planted(0.0)]).unwrap();
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0].frame, 1.0, "the first frame over tolerance");
+        assert!(v[0].message.contains("at frame 24") && v[0].hint.contains("frame 24"), "{:?}", v[0]);
+
+        // the whole figure travels 2 px per frame: planted against ground scrolling at the same speed, sliding otherwise
+        let mut walk = p.clone();
+        walk.channels = vec![Channel::keys("root", Prop::BoneOffsetX, Track::with_keys(&[(0.0, 0.0, Ease::Linear), (47.0, 94.0, Ease::Linear)]))];
+        let e = Engine::new(walk).unwrap();
+        assert!(check_contracts(&e, &[planted(2.0)]).unwrap().is_empty());
+        assert_eq!(check_contracts(&e, &[planted(0.0)]).unwrap().len(), 1);
+
+        // the arm reaches 30 px further out: the centre of mass leaves the support by 22.3 px (the 1 px prop bone counts too)
+        let mut reach = p.clone();
+        reach.channels = vec![Channel::keys("upper", Prop::BoneOffsetX, Track::with_keys(&[(0.0, 30.0, Ease::Linear)]))];
+        let v = check_contracts(&Engine::new(reach).unwrap(), &all[1..2]).unwrap();
+        assert!(v.len() == 1 && v[0].message.contains("22.3 px") && v[0].hint.contains("-22.3 px"), "{v:?}");
+
+        // looking at the prop: 44.5 degrees off; applying the hinted rotation makes the contract hold
+        let look = Contract::LookAt { bone: "upper".into(), target: "prop".into(), max_deg: 1.0, from: None, to: None };
+        let v = check_contracts(&still, std::slice::from_ref(&look)).unwrap();
+        assert!(v.len() == 1 && v[0].message.contains("44.5°"), "{v:?}");
+        let by: f32 = v[0].hint.split("by ").nth(1).unwrap().split('°').next().unwrap().parse().unwrap();
+        let mut fixed = p.clone();
+        fixed.channels = vec![Channel::keys("upper", Prop::BoneAngle, Track::with_keys(&[(0.0, by, Ease::Linear)]))];
+        assert!(check_contracts(&Engine::new(fixed).unwrap(), &[look]).unwrap().is_empty(), "the hinted {by}° fixes it");
+
+        // too close
+        let v = check_contracts(&still, &[Contract::Apart { a: "upper".into(), b: "prop".into(), min_distance: 500.0, from: None, to: None }]).unwrap();
+        assert!(v.len() == 1 && v[0].hint.contains("further apart"));
+        assert_eq!(segment_distance(Vec2::new(0.0, 0.0), Vec2::new(10.0, 10.0), Vec2::new(0.0, 10.0), Vec2::new(10.0, 0.0)), 0.0);
+        assert!((segment_distance(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(0.0, 3.0), Vec2::new(10.0, 3.0)) - 3.0).abs() < 1e-6);
+
+        // refusals
+        let bad = |c: Contract| check_contracts(&still, &[c]).unwrap_err();
+        assert!(bad(Contract::Planted { bone: "nope".into(), from: 0.0, to: 1.0, tol: 1.0, ground_dx: 0.0 }).contains("unknown bone"));
+        assert!(bad(Contract::Planted { bone: "lower".into(), from: 9.0, to: 1.0, tol: 1.0, ground_dx: 0.0 }).contains("frame range"));
+        assert!(bad(Contract::Planted { bone: "lower".into(), from: 0.0, to: 1.0, tol: f32::NAN, ground_dx: 0.0 }).contains("tol"));
+        assert!(bad(Contract::Balance { support: vec![], body: vec![], margin: 0.0, from: None, to: None }).contains("support"));
+        assert!(bad(Contract::Apart { a: "upper".into(), b: "upper".into(), min_distance: 1.0, from: None, to: None }).contains("different"));
+
+        // the JSON spelling
+        let parsed: Vec<Contract> = serde_json::from_str(r#"[{"type":"planted","bone":"lower","from":0,"to":10,"tol":1},{"type":"balance","support":["root"],"margin":20},{"type":"look_at","bone":"upper","target":"prop","max_deg":50},{"type":"apart","a":"upper","b":"prop","min_distance":5}]"#).unwrap();
+        assert!(check_contracts(&still, &parsed).unwrap().is_empty());
     }
 }
