@@ -91,7 +91,7 @@ impl Repo {
         // chain[0] = good ... chain[n] = bad
         let mut chain = vec![bad_h.clone()];
         while chain.last() != Some(&good_h) {
-            match self.read_commit(chain.last().unwrap())?.parents.first() {
+            match self.read_commit(chain.last().ok_or("empty history")?)?.parents.first() {
                 Some(p) => chain.push(p.clone()),
                 None => {
                     return Err(if self.is_ancestor(&good_h, &bad_h)? {

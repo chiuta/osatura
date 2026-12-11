@@ -272,7 +272,7 @@ pub fn simulate(c: &Crowd, seconds: f32, seed: u64, abusive: bool) -> Result<Vec
         }
         if c.slots.len() > 1 {
             let s = &c.seats[0];
-            let other = c.slots.iter().find(|x| x.name != s.slot).unwrap();
+            let Some(other) = c.slots.iter().find(|x| x.name != s.slot) else { return Ok(out) };
             for k in 0..(seconds * 10.0) as usize {
                 out.push(Entry { who: s.who.clone(), slot: other.name.clone(), value: 1.0, time: k as f32 / 10.0 });
             }

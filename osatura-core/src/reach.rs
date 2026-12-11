@@ -138,7 +138,7 @@ pub fn reach(project: &Project, bone: &str, frame: f32, target: Vec2, o: &ReachO
     let bi = project.bones.iter().position(|b| b.name == bone).ok_or_else(|| format!("no bone '{bone}'"))?;
     let mut chain = vec![bi];
     while chain.len() < o.through {
-        let Some(par) = project.bones[*chain.last().unwrap()].parent.as_ref() else { break };
+        let Some(par) = chain.last().and_then(|&i| project.bones[i].parent.as_ref()) else { break };
         chain.push(project.bones.iter().position(|b| &b.name == par).ok_or("broken parent chain")?);
     }
     let names: Vec<String> = chain.iter().map(|&i| project.bones[i].name.clone()).collect();

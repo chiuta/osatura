@@ -65,7 +65,7 @@ impl Repo {
             return Err("a lesson needs a scale in 0..4 and a frame that is not negative".into());
         }
         let mut chain = vec![self.resolve_rev(rev)?];
-        while let Some(p) = self.read_commit(chain.last().unwrap())?.parents.first() {
+        while let Some(p) = self.read_commit(chain.last().ok_or("empty history")?)?.parents.first() {
             chain.push(p.clone());
         }
         chain.reverse();

@@ -179,7 +179,8 @@ pub fn apply(p: &mut Project, roles: &RoleMap, s: &Score, at: f32, tempo: Option
         }
         let (thigh, shin) = leg_roles(roles, limb)?;
         let first = at + evs[0].beat * fpb;
-        let end = at + (evs.last().unwrap().beat + 1.0) * fpb;
+        let Some(last_ev) = evs.last() else { continue };
+        let end = at + (last_ev.beat + 1.0) * fpb;
         let mut keys: Vec<(f32, f32, f32)> = vec![(first, 0.0, 0.0)];
         for e in &evs {
             let (t, sh) = pose(e.action, e.dir);
@@ -201,7 +202,8 @@ pub fn apply(p: &mut Project, roles: &RoleMap, s: &Score, at: f32, tempo: Option
                 },
                 None => {
                     p.channels.push(crate::project::Channel::keys(&name, Prop::BoneAngle, crate::anim::Track::new()));
-                    match &mut p.channels.last_mut().unwrap().source {
+                    let n = p.channels.len() - 1;
+                    match &mut p.channels[n].source {
                         crate::project::Source::Keys { track } => track,
                         _ => unreachable!(),
                     }
