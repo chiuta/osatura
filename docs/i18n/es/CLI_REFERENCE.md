@@ -2333,6 +2333,8 @@ contract 2 violated at frame 6: tip of 'hand' moves 3.3 px/frame (limit 3)
 7 violation(s)                                                            [stderr, exit 1]
 ```
 
+Otros cuatro tipos describen lo que un animador comprueba a ojo: `planted {bone,from,to,tol,ground_dx}` (una punta apoyada no resbala; `ground_dx` es el desplazamiento del suelo en px por fotograma), `balance {support,body,margin,from,to}` (el centro de masas ponderado por las longitudes permanece, en x, sobre las puntas de apoyo; una comprobación estática aproximada para vistas laterales), `look_at {bone,target,max_deg,from,to}` (un hueso apunta a la punta de otro) y `apart {a,b,min_distance,from,to}` (dos huesos mantienen su distancia). Una violación de estos indica el primer fotograma que falla y el peor, e imprime una línea `suggestion:` con el cambio, en cifras, que eliminaría el fallo en el peor fotograma. La sugerencia se calcula solo a partir del fallo; es un punto de partida, no una corrección garantizada.
+
 ### `coach`
 
 **Sinopsis:** `osatura coach <project.json>`
@@ -2393,6 +2395,38 @@ written by engine 0.1.0 (this is 0.1.0)
 identical: rendering the carried source again gives this file byte for byte
 $ osatura verify-export edited.gif
 edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
+### `sonify`
+
+**Sinopsis:** `osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]`
+
+Escribe el movimiento de las puntas de los huesos como sonido, una voz por hueso: el volumen sigue la velocidad de la punta (una pausa es silencio), el tono sube hasta una quinta cuando la punta sube en el escenario, el paneo la sigue de izquierda a derecha, y un clic corto marca cada fotograma clave. También enumera los fotogramas en los que la velocidad de una punta cambia en un factor de tres o más, de modo que el resultado sirve incluso sin escucharlo. Sin `--voices` da voz a un máximo de cinco huesos, los que recorren más distancia, uno por extremidad. La correspondencia es una única elección fija y no se ha probado con animadores ciegos o con baja visión.
+
+```
+$ osatura sonify person.json walk.wav
+wrote walk.wav (1.33 s, stereo, 44100 Hz)
+  voice hair2            note  220.0 Hz   travels    152.9 px   fastest   7.41 px/frame   17 key tick(s)
+  voice toes_far         note  246.9 Hz   travels    202.2 px   fastest  12.88 px/frame   17 key tick(s)
+  ...
+no abrupt change of speed
+```
+
+### `rig-stress`
+
+**Sinopsis:** `osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]`
+
+Una prueba de resistencia para la piel: posa los huesos a lo largo de sus rangos (`angle_limits`, o `--range` grados en cada sentido, por defecto 60) y mide cada malla de imagen y cada trazado con pesos respecto a la pose de reposo. Prueba cada hueso solo en los dos extremos de su rango, luego `--samples` poses aleatorias con semilla fija (por defecto 64), e informa de los triángulos de malla volteados, los trazados cerrados vueltos del revés y el mayor estiramiento y aplastamiento. `--out` escribe un proyecto cuyos fotogramas son las `--top` peores poses; `--max-inverted N` hace que el código de salida sea 1 por encima de N inversiones, para usarlo en CI. Los canales, la IK, las restricciones y los muelles se desactivan en la copia probada, y el muestreo aleatorio puede pasar por alto una mala combinación de articulaciones.
+
+```
+$ osatura rig-stress person.json --samples 32 --out worst.json
+116 pose(s) tested on 0 mesh(es) and 20 skinned path layer(s), forward kinematics only
+inversions   worst 0 in one pose, 0 pose(s) with any
+stretch      largest x1.64, smallest x0.19 (against the rest pose)
+  1. low:toes_far       0 inverted, stretch x0.19..x1.00
+       path 'shoe_far': 0 inverted, x0.19..x1.00
+  ...
+wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
 ### `golden`
@@ -2527,8 +2561,11 @@ osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] 
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
 osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
+osatura vcs lesson <out.html> [REV] [--frame N] [--scale N] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+`vcs lesson` escribe el historial hasta `REV` (por defecto `HEAD`) como una sola página HTML autónoma: cada commit de la línea del primer padre es un paso, su mensaje es la instrucción, sus cambios semánticos son la respuesta que el lector revela, y un fotograma renderizado muestra el objetivo. Cada paso ofrece también su archivo de proyecto mientras todos juntos no superen 2 MB. La página no puede comprobar el intento del lector y es tan clara como lo sean los mensajes de commit.
 
 `vcs bisect` renderiza un fotograma en los commits entre `GOOD` y `BAD` (por defecto `HEAD`) e indica el primer commit de la línea del primer padre cuya imagen difiere de la de `GOOD`. Un píxel difiere por encima de `--threshold` (CIEDE2000, por defecto 2); un commit cuenta como cambiado a partir de `--min-pixels` píxeles distintos (por defecto 1); `--region` limita la comparación. Es una búsqueda binaria, así que supone que la imagen no cambió y volvió a ser igual; si un commit no puede renderizarse, prueba cada commit en orden y lo dice.
 Las opciones dependen del subcomando: `--json` sólo en `log`, `status`, `diff` y `show`; `--force` sólo en `checkout`; `--ours`, `--theirs`, `--value` (exactamente una) sólo en `resolve`.
@@ -2976,6 +3013,7 @@ Cada comando con un resumen de una línea y la sección que lo documenta. Los su
 | `render-hdr` | render de coma flotante a OpenEXR o PNG de 16 bits | [4](#4-renderizado-y-exportación) |
 | `reparent` | cambia el padre de un hueso conservando la pose de reposo | [5](#5-rigging-skins-ik-y-utilidades-de-maquetación) |
 | `retarget` | copia la animación entre rigs mediante pares de cadenas | [5](#5-rigging-skins-ik-y-utilidades-de-maquetación) |
+| `rig-stress` | posa un rig a lo largo de los rangos de sus articulaciones y mide cómo aguanta la piel | [14](#14-control-de-calidad) |
 | `safety` | informe de destellos / destellos rojos / movimiento de cámara | [14](#14-control-de-calidad) |
 | `script` | ejecuta un script Rhai aislado que edita el proyecto | [6](#6-animación-keys-línea-de-tiempo-y-generadores) |
 | `scroll` | regiones de desplazamiento: add, list, remove, eval | [11](#11-máquinas-de-estados-enlaces-de-datos-contenedores-y-regiones-de-desplazamiento) |
@@ -2986,6 +3024,7 @@ Cada comando con un resumen de una línea y la sección que lo documenta. Los su
 | `skin-diffuse` | pesos de skin por difusión de calor | [7](#7-física-tela-y-deformadores) |
 | `slider` | crea un hueso controlador que mezcla poses almacenadas | [5](#5-rigging-skins-ik-y-utilidades-de-maquetación) |
 | `snapshot` | historial numerado de revisiones de un proyecto en una carpeta (save, list, restore) | [3](#3-creación-e-inspección-de-proyectos) |
+| `sonify` | escucha el movimiento de las puntas de los huesos; enumera los cambios bruscos de velocidad | [14](#14-control-de-calidad) |
 | `soft-scale` | escalado proporcional de una selección | [7](#7-física-tela-y-deformadores) |
 | `sound` | pistas de sonido del proyecto: list, add, edit, remove, mix | [8](#8-audio-lip-sync-y-sonidos) |
 | `speech-motion` | asentimientos y alzamientos de cejas aditivos temporizados sobre las palabras alineadas | [8](#8-audio-lip-sync-y-sonidos) |

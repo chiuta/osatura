@@ -364,11 +364,26 @@ mod tests {
     }
 
     #[test]
-    fn the_demo_project_with_its_image_mesh_runs() {
-        let p = crate::demo::project();
-        match stress(&p, &StressOptions { samples: 8, ..Default::default() }) {
-            Ok(r) => assert!(r.poses_tested >= 8 && r.meshes + r.paths >= 1),
-            Err(e) => assert!(e.contains("nothing to test"), "{e}"),
-        }
+    fn an_image_mesh_is_measured_and_folds_are_counted() {
+        // a 200x20 picture over two bones, a 20x2 grid, each vertex bound rigidly to the bone on its side of the joint
+        let mut p = strip(Some([-170.0, 170.0]));
+        let png = crate::percep::Img::solid(8, 8, [200, 60, 60, 255]).to_png().unwrap();
+        let mut doc: serde_json::Value = serde_json::from_str(&p.to_json_pretty()).unwrap();
+        let weights: Vec<serde_json::Value> = (0..3).flat_map(|_r| (0..21).map(|c| serde_json::json!([{"bone": if c <= 10 { "a" } else { "b" }, "weight": 1.0}]))).collect();
+        doc["layers"] = serde_json::json!([{"name": "pic", "type": "image", "source": {"png_base64": crate::base64::encode(&png)}, "origin": [50.0, 90.0], "size": [200.0, 20.0], "mesh": {"cols": 20, "rows": 2, "weights": weights}}]);
+        p = Project::from_json(&doc.to_string()).unwrap();
+        let r = stress(&p, &StressOptions { samples: 32, ..Default::default() }).unwrap();
+        assert_eq!((r.meshes, r.paths), (1, 0));
+        // bent almost flat back on itself, the column of triangles at the joint turns over
+        assert!(r.worst_inverted > 0, "{r:?}");
+        assert!(r.worst[0].layers.iter().any(|l| l.layer == "pic" && l.kind == "mesh" && l.inverted > 0));
+        assert!(r.poses_with_inversions >= 1 && r.poses_with_inversions < r.poses_tested);
+        // a narrow range does not fold
+        let mut q = p.clone();
+        q.bones[1].angle_limits = Some([-20.0, 20.0]);
+        assert_eq!(stress(&q, &StressOptions { samples: 32, ..Default::default() }).unwrap().worst_inverted, 0);
+        // the demo projects run (they have skinned paths, no image mesh)
+        let d = stress(&crate::demo::person(), &StressOptions { samples: 4, ..Default::default() }).unwrap();
+        assert!(d.paths > 0 && d.meshes == 0);
     }
 }

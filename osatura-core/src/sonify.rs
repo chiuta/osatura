@@ -24,7 +24,9 @@ use crate::project::Source;
 pub struct SonifyOptions {
     /// Samples per second of the output (8000..=96000).
     pub rate: u32,
-    /// Bones to voice; empty = the `max_voices` bones whose tips travel the furthest.
+    /// Bones to voice; empty = the bones whose tips travel the furthest, at most `max_voices` and one per chain
+    /// (a bone is passed over when a bone above or below it in the hierarchy already has a voice, or when its tip
+    /// makes nearly the same moves as one that has).
     pub bones: Vec<String>,
     pub max_voices: usize,
     /// Mark key frames with ticks.
@@ -114,7 +116,31 @@ pub fn sonify(e: &Engine, o: &SonifyOptions) -> Result<Sonification, String> {
             }
         }
         chosen.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.0.cmp(&b.0)));
-        chosen.truncate(o.max_voices.clamp(1, 16));
+        // one voice per limb: a bone is skipped when a bone above or below it in the same chain already has a voice
+        // (a hand and its fingers travel together and would only double each other)
+        let parent = |b: usize| p.bones[b].parent.as_ref().and_then(|n| p.bones.iter().position(|x| &x.name == n));
+        let is_ancestor = |a: usize, mut b: usize| {
+            while let Some(q) = parent(b) {
+                if q == a {
+                    return true;
+                }
+                b = q;
+            }
+            false
+        };
+        let mut kept: Vec<(usize, Vec<Vec2>, f32)> = Vec::new();
+        for c in chosen {
+            // ... or when its tip makes nearly the same moves as a kept voice (two fingers of one hand): the mean
+            // difference between their frame-to-frame steps is under a quarter of the mean step
+            let same_moves = |k: &(usize, Vec<Vec2>, f32)| {
+                let diff: f32 = c.1.windows(2).zip(k.1.windows(2)).map(|(a, b)| dist(Vec2::new(a[1].x - a[0].x, a[1].y - a[0].y), Vec2::new(b[1].x - b[0].x, b[1].y - b[0].y))).sum();
+                diff < 0.25 * c.2
+            };
+            if kept.len() < o.max_voices.clamp(1, 16) && !kept.iter().any(|k| is_ancestor(k.0, c.0) || is_ancestor(c.0, k.0) || same_moves(k)) {
+                kept.push(c);
+            }
+        }
+        chosen = kept;
         chosen.sort_by_key(|c| c.0);
     } else {
         if o.bones.len() > 16 {
@@ -280,6 +306,21 @@ mod tests {
         assert!(sonify(&e, &SonifyOptions { speed: 0.0, ..Default::default() }).is_err());
         let slow = sonify(&e, &SonifyOptions { speed: 0.5, ..o }).unwrap();
         assert_eq!(slow.samples.len(), s.samples.len() * 2);
+    }
+
+    #[test]
+    fn bones_that_move_together_share_one_voice() {
+        let mut p = Project::new("s", 200.0, 200.0, 24.0, 24);
+        p.bones.push(Bone::new("hand", None, 40.0, Vec2::new(100.0, 100.0), 0.0));
+        p.bones.push(Bone::new("finger1", Some("hand"), 10.0, Vec2::new(40.0, -2.0), 0.0));
+        p.bones.push(Bone::new("finger2", Some("hand"), 10.0, Vec2::new(40.0, 2.0), 0.0));
+        p.bones.push(Bone::new("other", None, 30.0, Vec2::new(30.0, 30.0), 0.0));
+        let turn = |b: &str, deg: f32| Channel { target: b.into(), prop: Prop::BoneAngle, source: Source::Keys { track: Track { keys: vec![Key { frame: 0.0, value: 0.0, ease: Ease::Linear }, Key { frame: 24.0, value: deg, ease: Ease::Linear }], extrapolate: Default::default() } }, mode: Default::default(), weight: 1.0 };
+        p.channels = vec![turn("hand", 90.0), turn("other", -40.0)];
+        let s = sonify(&Engine::new(p).unwrap(), &Default::default()).unwrap();
+        let names: Vec<&str> = s.voices.iter().map(|v| v.bone.as_str()).collect();
+        assert_eq!(names.len(), 2, "{names:?}");
+        assert!(names.contains(&"other") && names.iter().filter(|n| n.starts_with("finger") || **n == "hand").count() == 1, "{names:?}");
     }
 
     #[test]

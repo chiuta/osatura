@@ -231,6 +231,17 @@ pub fn run(pos: &[&str], opts: &HashMap<String, String>, flags: &[String]) -> Re
                 }
             }
         }
+        "lesson" => {
+            let out = arg(1).ok_or("vcs lesson needs the output file: osatura vcs lesson <out.html> [REV]")?;
+            if !out.to_ascii_lowercase().ends_with(".html") && !out.to_ascii_lowercase().ends_with(".htm") {
+                return Err(format!("the lesson is an HTML page; '{out}' does not end in .html (nothing was written)"));
+            }
+            let numf = |k: &str, d: f32| -> Result<f32, String> { opts.get(k).map(|v| v.parse::<f32>().map_err(|_| format!("{k} needs a number, got '{v}'"))).transpose().map(|v| v.unwrap_or(d)) };
+            let l = r.lesson(arg(2).unwrap_or("HEAD"), &osatura_core::vcs::LessonOptions { frame: numf("--frame", 0.0)?, scale: numf("--scale", 0.5)? })?;
+            std::fs::write(out, osatura_core::vcs::lesson_html(&l)).map_err(|e| format!("cannot write {out}: {e}"))?;
+            let missing = l.steps.iter().filter(|s| s.png.is_none()).count();
+            println!("wrote {out} ({} step(s){}{})", l.steps.len(), if missing > 0 { format!(", {missing} without a picture") } else { String::new() }, if l.embeds_projects { ", each with its project file" } else { ", project files left out (over 2 MB in total)" });
+        }
         "fsck" => {
             let bad = r.fsck();
             if bad.is_empty() {

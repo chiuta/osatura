@@ -47,6 +47,7 @@ USAGE:
   osatura vcs      cherry-pick|revert REV [--author A] [--repo DIR]
   osatura vcs      resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]   exactly one of the three
   osatura vcs      bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]   first commit after which a frame looks different
+  osatura vcs      lesson <out.html> [REV] [--frame N] [--scale N] [--repo DIR]   the history as a step-by-step lesson page
   osatura vcs      fsck|gc [--repo DIR]
   osatura ui       commands|shortcuts [--ui-config F] [--json]    studio command registry / effective shortcuts and conflicts
   osatura ui       layout presets|show <name>|validate <file.json>   dock layout presets (animate, rig, compact, live)
@@ -64,6 +65,8 @@ OPEN FORMATS (open specifications; no H.264/H.265 unless you ask for .mp4; codec
 SAFETY
   osatura safety   <project.json> [--scale N]         flash / red-flash / camera-motion report (WCAG 2.3.1 approximation)
   osatura reduced-motion <project.json> <out.json> [--factor 0.25]   calmer copy (camera + wobble scaled)
+  osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]   hear the motion of bone tips; lists abrupt changes of speed
+  osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]   pose the rig through its joint ranges and measure the skin
   osatura extract-source <export.gif|.png|.apng|.html> <out.json>   the project an export carries (written by: export --embed-source)
   osatura verify-export <export.gif|.png|.apng> [--json]   render the carried source again and compare the bytes
 

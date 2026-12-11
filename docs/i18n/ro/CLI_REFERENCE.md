@@ -2333,6 +2333,8 @@ contract 2 violated at frame 6: tip of 'hand' moves 3.3 px/frame (limit 3)
 7 violation(s)                                                            [stderr, exit 1]
 ```
 
+Încă patru tipuri descriu ce verifică un animator din ochi: `planted {bone,from,to,tol,ground_dx}` (un vârf plantat nu alunecă; `ground_dx` este derularea solului în px pe cadru), `balance {support,body,margin,from,to}` (centrul de masă ponderat cu lungimile rămâne, pe x, deasupra vârfurilor de sprijin; o verificare statică grosieră pentru vederi laterale), `look_at {bone,target,max_deg,from,to}` (un os țintește vârful altuia) și `apart {a,b,min_distance,from,to}` (două oase își păstrează distanța). O încălcare a acestora numește primul cadru care cade și cadrul cel mai rău și tipărește o linie `suggestion:` cu schimbarea, în cifre, care ar înlătura eșecul la cadrul cel mai rău. Sugestia este calculată doar din eșec; este un punct de plecare, nu o reparație garantată.
+
 ### `coach`
 
 **Sinopsis:** `osatura coach <project.json>`
@@ -2393,6 +2395,38 @@ written by engine 0.1.0 (this is 0.1.0)
 identical: rendering the carried source again gives this file byte for byte
 $ osatura verify-export edited.gif
 edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
+### `sonify`
+
+**Sinopsis:** `osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]`
+
+Scrie mișcarea vârfurilor de oase ca sunet, câte o voce pe os: tăria urmează viteza vârfului (o pauză este liniște), înălțimea urcă până la o cvintă pe măsură ce vârful urcă pe scenă, panoramarea îl urmează de la stânga la dreapta, iar un clic scurt marchează fiecare cadru-cheie. Listează și cadrele în care viteza unui vârf sare de cel puțin trei ori, astfel încât rezultatul este utilizabil și fără a-l asculta. Fără `--voices` dă voce la cel mult cinci oase care parcurg cea mai mare distanță, câte unul pe membru. Maparea este o singură alegere fixă și nu a fost încercată cu animatori nevăzători sau cu vedere slabă.
+
+```
+$ osatura sonify person.json walk.wav
+wrote walk.wav (1.33 s, stereo, 44100 Hz)
+  voice hair2            note  220.0 Hz   travels    152.9 px   fastest   7.41 px/frame   17 key tick(s)
+  voice toes_far         note  246.9 Hz   travels    202.2 px   fastest  12.88 px/frame   17 key tick(s)
+  ...
+no abrupt change of speed
+```
+
+### `rig-stress`
+
+**Sinopsis:** `osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]`
+
+Un test de rezistență pentru piele: pozează oasele pe tot intervalul lor (`angle_limits`, sau `--range` grade în fiecare sens, implicit 60) și măsoară fiecare plasă de imagine și fiecare traseu cu ponderi față de poza de repaus. Încearcă fiecare os singur la ambele capete ale intervalului, apoi `--samples` poze aleatoare cu sămânță fixă (implicit 64), și raportează triunghiurile de plasă răsturnate, traseele închise întoarse pe dos și cea mai mare întindere și strângere. `--out` scrie un proiect ale cărui cadre sunt cele mai rele `--top` poze; `--max-inverted N` face ca starea de ieșire să fie 1 peste N inversiuni, pentru folosire în CI. Canalele, IK, constrângerile și arcurile sunt oprite în copia testată, iar eșantionarea aleatoare poate rata o combinație rea de articulații.
+
+```
+$ osatura rig-stress person.json --samples 32 --out worst.json
+116 pose(s) tested on 0 mesh(es) and 20 skinned path layer(s), forward kinematics only
+inversions   worst 0 in one pose, 0 pose(s) with any
+stretch      largest x1.64, smallest x0.19 (against the rest pose)
+  1. low:toes_far       0 inverted, stretch x0.19..x1.00
+       path 'shoe_far': 0 inverted, x0.19..x1.00
+  ...
+wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
 ### `golden`
@@ -2527,8 +2561,11 @@ osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] 
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
 osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
+osatura vcs lesson <out.html> [REV] [--frame N] [--scale N] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+`vcs lesson` scrie istoricul până la `REV` (implicit `HEAD`) ca o singură pagină HTML de sine stătătoare: fiecare commit de pe linia primului părinte este un pas, mesajul lui este instrucțiunea, schimbările semantice sunt răspunsul pe care cititorul îl dezvăluie, iar un cadru redat arată ținta. Fiecare pas oferă și fișierul de proiect, cât timp toate împreună rămân sub 2 MB. Pagina nu poate verifica încercarea cititorului și este la fel de clară ca mesajele de commit.
 
 `vcs bisect` redă un cadru la commit-urile dintre `GOOD` și `BAD` (implicit `HEAD`) și numește primul commit de pe linia primului părinte a cărui imagine diferă de cea de la `GOOD`. Un pixel diferă peste `--threshold` (CIEDE2000, implicit 2); un commit contează ca schimbat de la `--min-pixels` pixeli diferiți (implicit 1); `--region` limitează comparația. Este o căutare binară, deci presupune că imaginea nu s-a schimbat și apoi a revenit; când un commit nu poate fi redat, testează fiecare commit în ordine și spune acest lucru.
 Opțiunile depind de subcomandă: `--json` doar la `log`, `status`, `diff` și `show`; `--force` doar la `checkout`; `--ours`, `--theirs`, `--value` (exact una) doar la `resolve`.
@@ -2978,6 +3015,7 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `render-hdr` | randare în virgulă mobilă în OpenEXR sau PNG pe 16 biți | [4](#4-randare-și-export) |
 | `reparent` | schimbă părintele unui os păstrând poza de repaus | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
 | `retarget` | copiază animația între rig-uri pe perechi de lanțuri | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
+| `rig-stress` | pozează un rig pe intervalele articulațiilor și măsoară cum rezistă pielea | [14](#14-asigurarea-calității) |
 | `safety` | raport despre flash-uri / flash-uri roșii / mișcarea camerei | [14](#14-asigurarea-calității) |
 | `script` | rulează un script Rhai în sandbox care editează proiectul | [6](#6-animație-chei-timeline-și-generatoare) |
 | `scroll` | regiuni de derulare: add, list, remove, eval | [11](#11-mașini-de-stări-legări-de-date-containere-și-regiuni-de-derulare) |
@@ -2988,6 +3026,7 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `skin-diffuse` | greutăți de skin prin difuzie termică | [7](#7-fizică-cloth-și-deformatoare) |
 | `slider` | creează un os controler care amestecă poze stocate | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
 | `snapshot` | istoric numerotat de revizii al unui proiect într-un folder (save, list, restore) | [3](#3-crearea-și-inspecția-proiectelor) |
+| `sonify` | ascultă mișcarea vârfurilor de oase; listează schimbările bruște de viteză | [14](#14-asigurarea-calității) |
 | `soft-scale` | scalare proporțională a unei selecții | [7](#7-fizică-cloth-și-deformatoare) |
 | `sound` | piste de sunet ale proiectului: list, add, edit, remove, mix | [8](#8-audio-lip-sync-și-sunete) |
 | `speech-motion` | încuviințări și ridicări de sprâncene aditive, temporizate pe cuvintele aliniate | [8](#8-audio-lip-sync-și-sunete) |

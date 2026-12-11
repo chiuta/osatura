@@ -2349,6 +2349,8 @@ contract 2 violated at frame 6: tip of 'hand' moves 3.3 px/frame (limit 3)
 7 violation(s)                                                            [stderr, exit 1]
 ```
 
+Four more types describe what an animator checks by eye: `planted {bone,from,to,tol,ground_dx}` (a planted tip does not slide; `ground_dx` is the scroll of the ground in px per frame), `balance {support,body,margin,from,to}` (the length-weighted centre of mass stays over the support tips on x; a crude static check for side views), `look_at {bone,target,max_deg,from,to}` (a bone points at the tip of another) and `apart {a,b,min_distance,from,to}` (two bones keep their distance). A violation of these names the first failing frame and the worst frame, and prints a `suggestion:` line with the change, in numbers, that would remove the failure at the worst frame. The suggestion is computed from the failure alone; it is a starting point, not a guaranteed fix.
+
 ### `coach`
 
 **Synopsis:** `osatura coach <project.json>`
@@ -2409,6 +2411,38 @@ written by engine 0.1.0 (this is 0.1.0)
 identical: rendering the carried source again gives this file byte for byte
 $ osatura verify-export edited.gif
 edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
+### `sonify`
+
+**Synopsis:** `osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]`
+
+Writes the motion of bone tips as sound, one voice per bone: loudness follows the tip's speed (a hold is silence), pitch rises up to a fifth as the tip moves up the stage, pan follows it from left to right, and a short tick marks each key frame. It also lists the frames where a tip's speed jumps by a factor of three or more, so the result is usable without hearing it. Without `--voices` it voices up to five bones that travel the furthest, one per limb. The mapping is one fixed choice and has not been tried with blind or low-vision animators.
+
+```
+$ osatura sonify person.json walk.wav
+wrote walk.wav (1.33 s, stereo, 44100 Hz)
+  voice hair2            note  220.0 Hz   travels    152.9 px   fastest   7.41 px/frame   17 key tick(s)
+  voice toes_far         note  246.9 Hz   travels    202.2 px   fastest  12.88 px/frame   17 key tick(s)
+  ...
+no abrupt change of speed
+```
+
+### `rig-stress`
+
+**Synopsis:** `osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]`
+
+A crash test for the skin: poses the bones through their ranges (`angle_limits`, or `--range` degrees each way, default 60) and measures every image mesh and skinned path against the rest pose. It tries each bone alone at both ends of its range, then `--samples` seeded random poses (default 64), and reports mesh triangles that flipped over, closed paths turned inside out, and the largest stretch and collapse. `--out` writes a project whose frames are the `--top` worst poses; `--max-inverted N` makes the exit status 1 above N inversions, for use in CI. Channels, IK, constraints and springs are switched off in the tested copy, and random sampling can miss a bad combination of joints.
+
+```
+$ osatura rig-stress person.json --samples 32 --out worst.json
+116 pose(s) tested on 0 mesh(es) and 20 skinned path layer(s), forward kinematics only
+inversions   worst 0 in one pose, 0 pose(s) with any
+stretch      largest x1.64, smallest x0.19 (against the rest pose)
+  1. low:toes_far       0 inverted, stretch x0.19..x1.00
+       path 'shoe_far': 0 inverted, x0.19..x1.00
+  ...
+wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
 ### `golden`
@@ -2543,8 +2577,11 @@ osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] 
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
 osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
+osatura vcs lesson <out.html> [REV] [--frame N] [--scale N] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+`vcs lesson` writes the history up to `REV` (default `HEAD`) as one self-contained HTML page: each commit on the first-parent line is a step, its message is the instruction, its semantic changes are the answer the reader reveals, and a rendered frame shows the goal. Each step also offers its project file while all of them together stay under 2 MB. The page cannot check the reader's attempt, and it is only as clear as the commit messages.
 
 `vcs bisect` renders one frame at commits between `GOOD` and `BAD` (default `HEAD`) and names the first commit on the first-parent line whose picture differs from the one at `GOOD`. A pixel differs above `--threshold` (CIEDE2000, default 2); a commit counts as changed from `--min-pixels` differing pixels (default 1); `--region` limits the comparison. It is a binary search, so it assumes the frame did not change and change back; when a commit cannot be rendered it tests every commit in order and says so.
 Options are per sub-command: `--json` only on `log`, `status`, `diff` and `show`; `--force` only on `checkout`; `--ours`, `--theirs`, `--value` (exactly one) only on `resolve`.
@@ -2994,6 +3031,7 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `render-hdr` | float render to OpenEXR or 16-bit PNG | [4](#4-rendering-and-export) |
 | `reparent` | change a bone's parent keeping the rest pose | [5](#5-rigging-skins-ik-and-layout-helpers) |
 | `retarget` | copy animation between rigs by chain pairs | [5](#5-rigging-skins-ik-and-layout-helpers) |
+| `rig-stress` | pose a rig through its joint ranges and measure how the skin holds | [14](#14-quality-assurance) |
 | `safety` | flash / red-flash / camera-motion report | [14](#14-quality-assurance) |
 | `script` | run a sandboxed Rhai script that edits the project | [6](#6-animation-keys-timeline-and-generators) |
 | `scroll` | scroll regions: add, list, remove, eval | [11](#11-state-machines-data-bindings-containers-and-scroll-regions) |
@@ -3004,6 +3042,7 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `skin-diffuse` | heat-diffusion skin weights | [7](#7-physics-cloth-and-deformers) |
 | `slider` | create a controller bone that blends stored poses | [5](#5-rigging-skins-ik-and-layout-helpers) |
 | `snapshot` | numbered revision history of a project in a folder (save, list, restore) | [3](#3-project-creation-and-inspection) |
+| `sonify` | hear the motion of bone tips; list abrupt changes of speed | [14](#14-quality-assurance) |
 | `soft-scale` | proportional scaling of a selection | [7](#7-physics-cloth-and-deformers) |
 | `sound` | project sound tracks: list, add, edit, remove, mix | [8](#8-audio-lip-sync-and-sounds) |
 | `speech-motion` | additive nods and brow raises timed on aligned words | [8](#8-audio-lip-sync-and-sounds) |

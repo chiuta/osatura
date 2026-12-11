@@ -181,6 +181,66 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
                 Err(format!("{file} differs from a new render of its carried source (first difference at byte {}, {} vs {} bytes); {why}", v.first_difference.unwrap_or(0), v.file_bytes, v.rendered_bytes))
             }
         }
+        ["sonify", path, out] => {
+            use osatura_core::sonify;
+            guard_out(path, out)?;
+            let e = load(path)?;
+            let o = sonify::SonifyOptions {
+                bones: a.opts.get("--voices").map(|b| b.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect()).unwrap_or_default(),
+                speed: num(a, "--speed", 1.0)?,
+                ticks: !a.flags.iter().any(|f| f == "--no-ticks"),
+                ..Default::default()
+            };
+            let s = sonify::sonify(&e, &o)?;
+            osatura_core::soundtrack::write_samples(Path::new(out), 2, s.rate, &s.samples)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::json!({"seconds": s.seconds, "rate": s.rate, "voices": s.voices, "stumbles": s.stumbles}));
+            } else {
+                println!("wrote {out} ({:.2} s, stereo, {} Hz)", s.seconds, s.rate);
+                for v in &s.voices {
+                    println!("  voice {:<16} note {:>6.1} Hz   travels {:>8.1} px   fastest {:>6.2} px/frame   {} key tick(s)", v.bone, v.base_hz, v.travel, v.peak_speed, v.key_frames.len());
+                }
+                if s.stumbles.is_empty() {
+                    println!("no abrupt change of speed");
+                }
+                for x in &s.stumbles {
+                    println!("  stumble: '{}' at frame {}: {:.2} -> {:.2} px/frame", x.bone, x.frame, x.before, x.after);
+                }
+            }
+            Ok(())
+        }
+        ["rig-stress", path] => {
+            use osatura_core::rigstress;
+            let p = load_project(path)?;
+            let o = rigstress::StressOptions { samples: num(a, "--samples", 64.0)? as usize, seed: num(a, "--seed", 1.0)? as u64, default_range: num(a, "--range", 60.0)?, keep: num(a, "--top", 5.0)?.max(1.0) as usize };
+            let r = rigstress::stress(&p, &o)?;
+            if let Some(out) = a.opts.get("--out") {
+                guard_out(path, out)?;
+                let q = rigstress::worst_poses_project(&p, &r);
+                compile(q.clone(), path)?;
+                write_json(&q, out)?;
+            }
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?);
+            } else {
+                println!("{} pose(s) tested on {} mesh(es) and {} skinned path layer(s), forward kinematics only", r.poses_tested, r.meshes, r.paths);
+                println!("inversions   worst {} in one pose, {} pose(s) with any", r.worst_inverted, r.poses_with_inversions);
+                println!("stretch      largest x{:.2}, smallest x{:.2} (against the rest pose)", r.worst_max_stretch, r.worst_min_stretch);
+                for (i, w) in r.worst.iter().enumerate() {
+                    println!("  {}. {:<18} {} inverted, stretch x{:.2}..x{:.2}", i + 1, w.label, w.inverted, w.min_stretch, w.max_stretch);
+                    for l in w.layers.iter().take(3) {
+                        println!("       {} '{}': {} inverted, x{:.2}..x{:.2}", l.kind, l.layer, l.inverted, l.min_stretch, l.max_stretch);
+                    }
+                }
+                if let Some(out) = a.opts.get("--out") {
+                    println!("wrote {out} (frame 0 = rest pose, frames 1..{} = the worst poses)", r.worst.len());
+                }
+            }
+            match a.opts.get("--max-inverted") {
+                Some(_) if r.worst_inverted as f32 > num(a, "--max-inverted", 0.0)? => Err(format!("{} inversion(s) in the worst pose, over --max-inverted", r.worst_inverted)),
+                _ => Ok(()),
+            }
+        }
         ["lipsync", path, wav, layer, out] => {
             let mut p = load_project(path)?;
             let audio = read_wav_file(wav)?;

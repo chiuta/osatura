@@ -2329,6 +2329,8 @@ contract 2 violated at frame 6: tip of 'hand' moves 3.3 px/frame (limit 3)
 7 violation(s)                                                            [stderr, exit 1]
 ```
 
+További négy típus azt írja le, amit az animátor szemmel ellenőriz: `planted {bone,from,to,tol,ground_dx}` (a letett csontvég nem csúszik; a `ground_dx` a talaj görgetése px/képkocka egységben), `balance {support,body,margin,from,to}` (a hosszal súlyozott tömegközéppont x irányban a támasztó csontvégek fölött marad; durva statikus ellenőrzés oldalnézethez), `look_at {bone,target,max_deg,from,to}` (egy csont egy másik végére mutat) és `apart {a,b,min_distance,from,to}` (két csont távolságot tart). Ezek megsértése megnevezi az első hibás és a legrosszabb képkockát, és kiír egy `suggestion:` sort azzal a számszerű változtatással, amely a legrosszabb képkockán megszüntetné a hibát. A javaslat csak a hibából számolódik; kiindulópont, nem garantált javítás.
+
 ### `coach`
 
 **Szintaxis:** `osatura coach <project.json>`
@@ -2389,6 +2391,38 @@ written by engine 0.1.0 (this is 0.1.0)
 identical: rendering the carried source again gives this file byte for byte
 $ osatura verify-export edited.gif
 edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
+### `sonify`
+
+**Szintaxis:** `osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]`
+
+A csontvégek mozgását hangként írja ki, csontonként egy szólammal: a hangerő a csontvég sebességét követi (a kitartás csend), a hangmagasság legfeljebb egy kvinttel emelkedik, ahogy a csontvég a színpadon felfelé halad, a panoráma balról jobbra követi, és egy rövid kattanás jelöl minden kulcskockát. Felsorolja azokat a képkockákat is, ahol egy csontvég sebessége legalább háromszorosára vagy harmadára változik, így az eredmény meghallgatás nélkül is használható. `--voices` nélkül legfeljebb öt, a legnagyobb utat megtevő csont kap szólamot, végtagonként egy. A leképezés egyetlen rögzített választás, és vak vagy gyengénlátó animátorokkal nem próbáltuk ki.
+
+```
+$ osatura sonify person.json walk.wav
+wrote walk.wav (1.33 s, stereo, 44100 Hz)
+  voice hair2            note  220.0 Hz   travels    152.9 px   fastest   7.41 px/frame   17 key tick(s)
+  voice toes_far         note  246.9 Hz   travels    202.2 px   fastest  12.88 px/frame   17 key tick(s)
+  ...
+no abrupt change of speed
+```
+
+### `rig-stress`
+
+**Szintaxis:** `osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]`
+
+Terhelési próba a bőrnek: a csontokat végigviszi a tartományukon (`angle_limits`, vagy `--range` fok mindkét irányban, alapértelmezés: 60), és minden képhálót és súlyozott görbét a nyugalmi pózhoz mér. Kipróbál minden csontot egyedül a tartománya két végén, majd `--samples` rögzített magú véletlen pózt (alapértelmezés: 64), és jelenti az átfordult hálóháromszögeket, a kifordult zárt görbéket, valamint a legnagyobb nyúlást és összenyomódást. Az `--out` olyan projektet ír, amelynek képkockái a `--top` legrosszabb pózok; a `--max-inverted N` N átfordulás fölött 1-es kilépési kódot ad, CI-ben való használatra. A csatornák, az IK, a kényszerek és a rugók a vizsgált másolatban ki vannak kapcsolva, és a véletlen mintavétel elvéthet egy rossz ízületkombinációt.
+
+```
+$ osatura rig-stress person.json --samples 32 --out worst.json
+116 pose(s) tested on 0 mesh(es) and 20 skinned path layer(s), forward kinematics only
+inversions   worst 0 in one pose, 0 pose(s) with any
+stretch      largest x1.64, smallest x0.19 (against the rest pose)
+  1. low:toes_far       0 inverted, stretch x0.19..x1.00
+       path 'shoe_far': 0 inverted, x0.19..x1.00
+  ...
+wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
 ```
 
 ### `golden`
@@ -2523,8 +2557,11 @@ osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] 
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
 osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
+osatura vcs lesson <out.html> [REV] [--frame N] [--scale N] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+A `vcs lesson` a `REV`-ig (alapértelmezés: `HEAD`) tartó előzményeket egyetlen önálló HTML-oldalként írja ki: az első szülő vonalán minden commit egy lépés, az üzenete az utasítás, a szemantikai változásai a válasz, amelyet az olvasó felfed, egy renderelt képkocka pedig a célt mutatja. Minden lépés a projektfájlját is felkínálja, amíg ezek együtt 2 MB alatt maradnak. Az oldal nem tudja ellenőrizni az olvasó próbálkozását, és csak annyira világos, amennyire a commitüzenetek.
 
 A `vcs bisect` egy képkockát renderel a `GOOD` és a `BAD` (alapértelmezés: `HEAD`) közötti commitoknál, és megnevezi az első szülő vonalán azt az első commitot, amelynek képe eltér a `GOOD` képétől. Egy pixel a `--threshold` fölött tér el (CIEDE2000, alapértelmezés: 2); egy commit `--min-pixels` eltérő pixeltől számít megváltozottnak (alapértelmezés: 1); a `--region` szűkíti az összehasonlítást. Ez bináris keresés, ezért feltételezi, hogy a kép nem változott meg, majd vissza; ha egy commit nem renderelhető, sorban minden commitot megvizsgál, és ezt jelzi.
 Az opciók alparancsonként eltérnek: a `--json` csak a `log`, `status`, `diff` és `show` parancsnál van; a `--force` csak a `checkout`-nál; az `--ours`, `--theirs`, `--value` (pontosan egy) csak a `resolve`-nál.
@@ -2966,6 +3003,7 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `render-hdr` | lebegőpontos renderelés OpenEXR-be vagy 16 bites PNG-be | [4](#4-renderelés-és-exportálás) |
 | `reparent` | egy csont szülőjének cseréje a nyugalmi póz megtartásával | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
 | `retarget` | animáció másolása rigek között lánc-párok szerint | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
+| `rig-stress` | végigviszi a riget az ízületi tartományokon, és megméri, hogyan bírja a bőr | [14](#14-minőségbiztosítás) |
 | `safety` | villanás / vörös villanás / kameramozgás jelentés | [14](#14-minőségbiztosítás) |
 | `script` | sandboxolt Rhai szkript futtatása, amely szerkeszti a projektet | [6](#6-animáció-kulcsok-idővonal-és-generátorok) |
 | `scroll` | görgetési területek: add, list, remove, eval | [11](#11-állapotgépek-adatkötések-konténerek-és-görgetési-területek) |
@@ -2976,6 +3014,7 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `skin-diffuse` | hődiffúziós skin-súlyok | [7](#7-fizika-ruha-és-deformerek) |
 | `slider` | tárolt pózokat keverő vezérlőcsont létrehozása | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
 | `snapshot` | egy projekt számozott revíziótörténete egy mappában (save, list, restore) | [3](#3-projekt-létrehozása-és-vizsgálata) |
+| `sonify` | meghallgatható a csontvégek mozgása; felsorolja a hirtelen sebességváltásokat | [14](#14-minőségbiztosítás) |
 | `soft-scale` | kijelölés arányos skálázása | [7](#7-fizika-ruha-és-deformerek) |
 | `sound` | projekt hangsávjai: list, add, edit, remove, mix | [8](#8-hang-ajaksinkron-és-hangok) |
 | `speech-motion` | additív bólintások és szemöldökemelések igazított szavakra időzítve | [8](#8-hang-ajaksinkron-és-hangok) |
