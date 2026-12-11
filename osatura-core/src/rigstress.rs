@@ -55,7 +55,7 @@ pub struct LayerStress {
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct PoseStress {
-    /// "rest", "low:<bone>", "high:<bone>" or "random:<n>".
+    /// `"rest"`, `"low:BONE"`, `"high:BONE"` or `"random:N"`.
     pub label: String,
     /// Rotation of every bone, degrees, in bone order.
     pub angles: Vec<f32>,
