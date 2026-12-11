@@ -169,7 +169,7 @@ pub fn reach(project: &Project, bone: &str, frame: f32, target: Vec2, o: &ReachO
     let (mut d, mut tip) = if start_distance <= o.tolerance { (start_distance, start_tip) } else { err_of(&vals)? };
     let mut mu = 1.0_f32;
     let mut it = 0;
-    let started = std::time::Instant::now();
+    let started = crate::clock::Stamp::now();
     let k = names.len();
     while it < o.max_iterations && d > o.tolerance {
         if started.elapsed().as_millis() as u64 > o.max_millis {
