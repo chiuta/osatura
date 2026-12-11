@@ -2517,6 +2517,21 @@ played 17 track(s) of 'walk'; wrote hero2.json
   this rig has no bone for: toe.far, toe.near
 ```
 
+### `reach`
+
+**Synopsis:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Edit by pointing: puts the tip of `bone` at the stage point `(x, y)` at `frame` by changing the rotation keys of that bone and of its parents, `--through` bones in all (default 2, at most 8). A damped least-squares search measures the effect through the whole engine, so IK, constraints and springs act as they would when rendering, and it prefers the smallest change. Angle limits are respected. A bone with no rotation keys gets a channel that holds 0 at the first and last frame, so only the neighbourhood of `frame` changes. When the tip cannot get within `--tolerance` (default 0.5) the command exits 1, writes nothing and says how close it came. A rotation driven by an expression, noise or another bone is refused: change its source instead.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3121,6 +3136,7 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `roles` | one role per bone, guessed from names | [14](#14-quality-assurance) |
 | `pack-record` | store bone rotations of a frame range in a motion pack, keyed by role | [14](#14-quality-assurance) |
 | `pack-apply` | play a motion pack take on any rig that has the roles | [14](#14-quality-assurance) |
+| `reach` | the smallest change of rotation keys that puts the tip of a bone at a point at one frame | [14](#14-quality-assurance) |
 | `soft-scale` | proportional scaling of a selection | [7](#7-physics-cloth-and-deformers) |
 | `sound` | project sound tracks: list, add, edit, remove, mix | [8](#8-audio-lip-sync-and-sounds) |
 | `speech-motion` | additive nods and brow raises timed on aligned words | [8](#8-audio-lip-sync-and-sounds) |

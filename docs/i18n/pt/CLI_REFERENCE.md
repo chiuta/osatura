@@ -2501,6 +2501,21 @@ played 17 track(s) of 'walk'; wrote hero2.json
   this rig has no bone for: toe.far, toe.near
 ```
 
+### `reach`
+
+**Sinopse:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Edição por indicação: coloca a ponta de `bone` no ponto de palco `(x, y)` no quadro `frame` alterando as chaves de rotação desse osso e de seus pais, `--through` ossos no total (padrão 2, no máximo 8). Uma busca de mínimos quadrados amortecidos mede o efeito através de todo o motor, de modo que IK, restrições e molas agem como na renderização, e se prefere a menor mudança. Os limites de ângulo são respeitados. Um osso sem chaves de rotação recebe um canal que vale 0 no primeiro e no último quadro, de modo que só muda a vizinhança de `frame`. Quando a ponta não consegue ficar dentro de `--tolerance` (padrão 0,5) o comando sai com 1, não escreve nada e diz o quanto chegou perto. Uma rotação guiada por expressão, ruído ou outro osso é recusada: mude a sua fonte.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
 ### `golden`
 
 **Sinopse:**
@@ -3105,6 +3120,7 @@ Cada comando com um resumo de uma linha e a seção que o documenta. Os subcoman
 | `roles` | um papel por osso, deduzido dos nomes | [14](#14-garantia-de-qualidade) |
 | `pack-record` | guarda rotações de ossos de um intervalo em um pacote de movimento, por papel | [14](#14-garantia-de-qualidade) |
 | `pack-apply` | reproduz uma tomada de um pacote em qualquer esqueleto que tenha os papéis | [14](#14-garantia-de-qualidade) |
+| `reach` | a menor mudança de chaves de rotação que leva a ponta de um osso a um ponto em um quadro | [14](#14-garantia-de-qualidade) |
 | `soft-scale` | escala proporcional de uma seleção | [7](#7-física-tecido-e-deformadores) |
 | `sound` | trilhas de som do projeto: list, add, edit, remove, mix | [8](#8-áudio-lip-sync-e-sons) |
 | `speech-motion` | acenos e levantamentos de sobrancelha aditivos temporizados nas palavras alinhadas | [8](#8-áudio-lip-sync-e-sons) |

@@ -97,6 +97,32 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             }
             Ok(())
         }
+        ["reach", path, out, bone, frame, x, y] => {
+            use osatura_core::reach;
+            guard_out(path, out)?;
+            let p = load_project(path)?;
+            let n = |s: &str| s.parse::<f32>().map_err(|_| format!("bad number '{s}'"));
+            let d = reach::ReachOptions::default();
+            let o = reach::ReachOptions { through: num(a, "--through", d.through as f32)? as usize, tolerance: num(a, "--tolerance", d.tolerance)?, ..d };
+            let (q, r) = reach::reach(&p, bone, n(frame)?, Vec2::new(n(x)?, n(y)?), &o)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?);
+            } else {
+                for m in &r.moves {
+                    println!("  {:<16} {:>8.2} -> {:>8.2} deg{}", m.bone, m.from, m.to, if m.at_limit { "   (at its angle limit)" } else { "" });
+                }
+                println!("tip distance {:.2} -> {:.2} in {} step(s)", r.start_distance, r.final_distance, r.iterations);
+            }
+            match q {
+                Some(q) => {
+                    compile(q.clone(), path)?;
+                    write_json(&q, out)?;
+                    println!("wrote {out}");
+                    Ok(())
+                }
+                None => Err(format!("the tip of '{bone}' cannot be brought within {} of ({x}, {y}) by turning {} bone(s) at frame {frame}; closest it gets is {:.2}. Nothing was written; try --through with a larger number or a nearer point", o.tolerance, o.through, r.final_distance)),
+            }
+        }
         ["take-list", lib] => {
             let l = load_library(lib)?;
             for t in &l.takes { println!("{} ({} frames, {} tracks)", t.name, t.length, t.tracks.len()); }

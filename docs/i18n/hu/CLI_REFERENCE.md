@@ -2497,6 +2497,21 @@ played 17 track(s) of 'walk'; wrote hero2.json
   this rig has no bone for: toe.far, toe.near
 ```
 
+### `reach`
+
+**Szintaxis:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Szerkesztés mutatással: a `bone` végét a `frame` képkockán a `(x, y)` színpadponthoz viszi a csont és a szülei forgatáskulcsainak módosításával, összesen `--through` csonttal (alapértelmezés 2, legfeljebb 8). Egy csillapított legkisebb négyzetes keresés a teljes motoron át méri a hatást, így az IK, a kényszerek és a rugók úgy működnek, mint renderelésnél, és a legkisebb változtatást részesíti előnyben. A szöghatárokat tiszteletben tartja. A forgatáskulcs nélküli csont kap egy csatornát, amely az első és az utolsó képkockán 0-t tart, így csak a `frame` környéke változik. Ha a csontvég nem fér a `--tolerance` (alapértelmezés 0,5) alá, a parancs 1-gyel lép ki, nem ír semmit, és megmondja, mennyire jutott közel. A kifejezés, zaj vagy másik csont által hajtott forgatást elutasítja: annak forrását módosítsa.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
 ### `golden`
 
 **Szintaxis:**
@@ -3093,6 +3108,7 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `roles` | csontonként egy szerep, a nevekből találgatva | [14](#14-minőségbiztosítás) |
 | `pack-record` | csontforgatások tárolása mozgáscsomagban szerep szerint | [14](#14-minőségbiztosítás) |
 | `pack-apply` | lejátszik egy csomagfelvételt minden olyan vázon, amelyen megvannak a szerepek | [14](#14-minőségbiztosítás) |
+| `reach` | a legkisebb forgatáskulcs-változtatás, amely egy csontvéget egy képkockán egy pontra visz | [14](#14-minőségbiztosítás) |
 | `soft-scale` | kijelölés arányos skálázása | [7](#7-fizika-ruha-és-deformerek) |
 | `sound` | projekt hangsávjai: list, add, edit, remove, mix | [8](#8-hang-ajaksinkron-és-hangok) |
 | `speech-motion` | additív bólintások és szemöldökemelések igazított szavakra időzítve | [8](#8-hang-ajaksinkron-és-hangok) |

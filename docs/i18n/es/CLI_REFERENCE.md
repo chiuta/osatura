@@ -2501,6 +2501,21 @@ played 17 track(s) of 'walk'; wrote hero2.json
   this rig has no bone for: toe.far, toe.near
 ```
 
+### `reach`
+
+**Sinopsis:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Edición señalando: coloca la punta de `bone` en el punto de escena `(x, y)` en el fotograma `frame` cambiando las claves de rotación de ese hueso y de sus padres, `--through` huesos en total (por defecto 2, como máximo 8). Una búsqueda de mínimos cuadrados amortiguados mide el efecto a través de todo el motor, así que IK, restricciones y muelles actúan como al renderizar, y se prefiere el cambio más pequeño. Se respetan los límites de ángulo. Un hueso sin claves de rotación recibe un canal que vale 0 en el primer y el último fotograma, de modo que solo cambia el entorno de `frame`. Cuando la punta no puede quedar dentro de `--tolerance` (por defecto 0,5) el comando sale con 1, no escribe nada y dice cuánto se acercó. Una rotación gobernada por una expresión, ruido u otro hueso se rechaza: cambie su fuente.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3103,6 +3118,7 @@ Cada comando con un resumen de una línea y la sección que lo documenta. Los su
 | `roles` | un papel por hueso, deducido de los nombres | [14](#14-control-de-calidad) |
 | `pack-record` | guarda rotaciones de huesos de un rango en un paquete de movimiento, por papel | [14](#14-control-de-calidad) |
 | `pack-apply` | reproduce una toma de un paquete en cualquier esqueleto que tenga los papeles | [14](#14-control-de-calidad) |
+| `reach` | el cambio más pequeño de claves de rotación que lleva la punta de un hueso a un punto en un fotograma | [14](#14-control-de-calidad) |
 | `soft-scale` | escalado proporcional de una selección | [7](#7-física-tela-y-deformadores) |
 | `sound` | pistas de sonido del proyecto: list, add, edit, remove, mix | [8](#8-audio-lip-sync-y-sonidos) |
 | `speech-motion` | asentimientos y alzamientos de cejas aditivos temporizados sobre las palabras alineadas | [8](#8-audio-lip-sync-y-sonidos) |

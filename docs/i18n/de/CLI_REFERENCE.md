@@ -2500,6 +2500,21 @@ played 17 track(s) of 'walk'; wrote hero2.json
   this rig has no bone for: toe.far, toe.near
 ```
 
+### `reach`
+
+**Synopsis:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Bearbeiten durch Zeigen: bringt die Spitze von `bone` bei `frame` an den Bühnenpunkt `(x, y)`, indem die Rotationskeys dieses Knochens und seiner Eltern geändert werden, insgesamt `--through` Knochen (Standard 2, höchstens 8). Eine gedämpfte Kleinste-Quadrate-Suche misst die Wirkung durch die gesamte Engine, sodass IK, Constraints und Federn wie beim Rendern wirken, und bevorzugt die kleinste Änderung. Winkelgrenzen werden eingehalten. Ein Knochen ohne Rotationskeys erhält einen Kanal, der im ersten und letzten Frame 0 hält, sodass sich nur die Umgebung von `frame` ändert. Erreicht die Spitze `--tolerance` (Standard 0,5) nicht, endet der Befehl mit 1, schreibt nichts und nennt, wie nah er kam. Eine Rotation, die von einem Ausdruck, Rauschen oder einem anderen Knochen gesteuert wird, wird abgelehnt: ändern Sie deren Quelle.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3104,6 +3119,7 @@ Jeder Befehl mit einer einzeiligen Zusammenfassung und dem Abschnitt, der ihn do
 | `roles` | eine Rolle pro Knochen, aus Namen erraten | [14](#14-qualitätssicherung) |
 | `pack-record` | speichert Knochendrehungen eines Bereichs in einem Bewegungspaket, nach Rolle | [14](#14-qualitätssicherung) |
 | `pack-apply` | spielt einen Take eines Pakets auf jedem Skelett mit den Rollen ab | [14](#14-qualitätssicherung) |
+| `reach` | kleinste Änderung der Rotationskeys, die die Spitze eines Knochens bei einem Frame an einen Punkt bringt | [14](#14-qualitätssicherung) |
 | `soft-scale` | proportionales Skalieren einer Auswahl | [7](#7-physik-cloth-und-deformer) |
 | `sound` | Sound-Spuren des Projekts: list, add, edit, remove, mix | [8](#8-audio-lippensynchronisation-und-sounds) |
 | `speech-motion` | additive Nicker und Augenbrauen-Heber, getaktet auf ausgerichtete Wörter | [8](#8-audio-lippensynchronisation-und-sounds) |

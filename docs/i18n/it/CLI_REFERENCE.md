@@ -2501,6 +2501,21 @@ played 17 track(s) of 'walk'; wrote hero2.json
   this rig has no bone for: toe.far, toe.near
 ```
 
+### `reach`
+
+**Sintassi:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Modifica per indicazione: porta la punta di `bone` nel punto di scena `(x, y)` al fotogramma `frame` cambiando le chiavi di rotazione di quell'osso e dei suoi genitori, `--through` ossa in tutto (predefinito 2, al massimo 8). Una ricerca ai minimi quadrati smorzati misura l'effetto attraverso tutto il motore, quindi IK, vincoli e molle agiscono come nel rendering, e si preferisce la modifica più piccola. I limiti d'angolo sono rispettati. Un osso senza chiavi di rotazione riceve un canale che vale 0 al primo e all'ultimo fotogramma, così cambia solo l'intorno di `frame`. Quando la punta non può arrivare entro `--tolerance` (predefinito 0,5) il comando esce con 1, non scrive nulla e dice quanto si è avvicinato. Una rotazione guidata da un'espressione, da rumore o da un altro osso è rifiutata: si cambi la sua sorgente.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
 ### `golden`
 
 **Sintassi:**
@@ -3103,6 +3118,7 @@ Ogni comando con un riepilogo di una riga e la sezione che lo documenta. I sotto
 | `roles` | un ruolo per osso, dedotto dai nomi | [14](#14-controllo-qualità) |
 | `pack-record` | memorizza le rotazioni delle ossa di un intervallo in un pacchetto di movimento, per ruolo | [14](#14-controllo-qualità) |
 | `pack-apply` | riproduce un take di un pacchetto su qualsiasi scheletro che abbia i ruoli | [14](#14-controllo-qualità) |
+| `reach` | la modifica più piccola delle chiavi di rotazione che porta la punta di un osso in un punto a un fotogramma | [14](#14-controllo-qualità) |
 | `soft-scale` | scala proporzionale di una selezione | [7](#7-fisica-cloth-e-deformatori) |
 | `sound` | tracce sonore del progetto: list, add, edit, remove, mix | [8](#8-audio-lip-sync-e-suoni) |
 | `speech-motion` | cenni del capo e sopracciglia sollevate additivi temporizzati sulle parole allineate | [8](#8-audio-lip-sync-e-suoni) |

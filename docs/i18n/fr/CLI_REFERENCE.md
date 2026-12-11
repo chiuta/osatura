@@ -2501,6 +2501,21 @@ played 17 track(s) of 'walk'; wrote hero2.json
   this rig has no bone for: toe.far, toe.near
 ```
 
+### `reach`
+
+**Synopsis :** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Édition par désignation : place l'extrémité de `bone` au point de scène `(x, y)` à l'image `frame` en changeant les clés de rotation de cet os et de ses parents, `--through` os au total (2 par défaut, 8 au plus). Une recherche aux moindres carrés amortis mesure l'effet à travers tout le moteur : IK, contraintes et ressorts agissent comme au rendu, et le plus petit changement est préféré. Les limites d'angle sont respectées. Un os sans clés de rotation reçoit un canal qui vaut 0 à la première et à la dernière image, de sorte que seul le voisinage de `frame` change. Quand l'extrémité ne peut pas passer sous `--tolerance` (0,5 par défaut), la commande sort avec 1, n'écrit rien et dit de combien elle s'est approchée. Une rotation pilotée par une expression, du bruit ou un autre os est refusée : changez sa source.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
 ### `golden`
 
 **Synopsis :**
@@ -3105,6 +3120,7 @@ Chaque commande avec un résumé d'une ligne et la section qui la documente. Les
 | `roles` | un rôle par os, deviné d'après les noms | [14](#14-assurance-qualité) |
 | `pack-record` | stocker les rotations d'os d'une plage d'images dans un pack de mouvement, par rôle | [14](#14-assurance-qualité) |
 | `pack-apply` | jouer une prise d'un pack de mouvement sur tout squelette qui a les rôles | [14](#14-assurance-qualité) |
+| `reach` | le plus petit changement de clés de rotation qui place l'extrémité d'un os en un point à une image | [14](#14-assurance-qualité) |
 | `soft-scale` | mise à l'échelle proportionnelle d'une sélection | [7](#7-physique-tissu-et-déformateurs) |
 | `sound` | pistes sonores du projet : list, add, edit, remove, mix | [8](#8-audio-synchronisation-labiale-et-sons) |
 | `speech-motion` | hochements de tête et haussements de sourcils additifs cadencés sur les mots alignés | [8](#8-audio-synchronisation-labiale-et-sons) |

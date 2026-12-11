@@ -2501,6 +2501,21 @@ played 17 track(s) of 'walk'; wrote hero2.json
   this rig has no bone for: toe.far, toe.near
 ```
 
+### `reach`
+
+**Sinopsis:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Editare prin arătare: pune vârful lui `bone` în punctul de scenă `(x, y)` la `frame`, schimbând cheile de rotație ale acelui os și ale părinților lui, în total `--through` oase (implicit 2, cel mult 8). O căutare prin cele mai mici pătrate amortizate măsoară efectul prin tot motorul, deci IK, constrângerile și resorturile acționează ca la randare, și preferă cea mai mică schimbare. Limitele de unghi sunt respectate. Un os fără chei de rotație primește un canal care ține 0 la primul și la ultimul cadru, astfel încât se schimbă doar vecinătatea lui `frame`. Când vârful nu poate ajunge la `--tolerance` (implicit 0,5), comanda iese cu 1, nu scrie nimic și spune cât de aproape a ajuns. O rotație condusă de o expresie, de zgomot sau de alt os este refuzată: schimbați sursa ei.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3105,6 +3120,7 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `roles` | un rol pe os, ghicit din nume | [14](#14-asigurarea-calității) |
 | `pack-record` | stochează rotațiile oaselor dintr-un interval de cadre într-un pachet de mișcare, după rol | [14](#14-asigurarea-calității) |
 | `pack-apply` | redă un take dintr-un pachet de mișcare pe orice schelet care are rolurile | [14](#14-asigurarea-calității) |
+| `reach` | cea mai mică schimbare de chei de rotație care pune vârful unui os într-un punct la un cadru | [14](#14-asigurarea-calității) |
 | `soft-scale` | scalare proporțională a unei selecții | [7](#7-fizică-cloth-și-deformatoare) |
 | `sound` | piste de sunet ale proiectului: list, add, edit, remove, mix | [8](#8-audio-lip-sync-și-sunete) |
 | `speech-motion` | încuviințări și ridicări de sprâncene aditive, temporizate pe cuvintele aliniate | [8](#8-audio-lip-sync-și-sunete) |

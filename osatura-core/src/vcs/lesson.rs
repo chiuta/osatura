@@ -254,7 +254,7 @@ mod tests {
 
     #[test]
     fn refusals_and_the_embed_limit() {
-        let (mut r, _d) = repo("lim");
+        let (r, _d) = repo("lim");
         assert!(r.lesson("HEAD", &Default::default()).is_err(), "no commits yet");
         r.commit(Some("start"), None).unwrap();
         assert!(r.lesson("HEAD", &LessonOptions { scale: 0.0, ..Default::default() }).is_err());
