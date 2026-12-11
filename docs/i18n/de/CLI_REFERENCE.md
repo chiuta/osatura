@@ -2463,6 +2463,43 @@ $ osatura tactile person.json hand.svg --frame 3
 wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
 ```
 
+### `roles`
+
+**Synopsis:** `osatura roles <project.json> [--json]`
+
+Gibt die anatomische Rolle jedes Knochens aus, aus dem Namen mit dem Klassifizierer des Mocap-Imports erraten: `hips`, `spine.0`, `spine.1` (von der Wurzel aufwärts), `neck`, `head` sowie `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` mit dem Suffix `.l` oder `.r` (Seitenansichten: `.far` und `.near`). Passen zwei Knochen auf eine Rolle, bleibt der flachste, die anderen werden aufgelistet. Finger, Haare, Gesicht und Requisiten erhalten keine Rolle. Eine falsche Vermutung korrigiert eine Zuordnungsdatei (`{"role": "bone"}`), die `pack-record` und `pack-apply` als `--map` erhalten.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Synopsis:** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Speichert die Keyframe-Drehungen der Knochen eines Frame-Bereichs als Take `name` in einem Bewegungspaket, jede Spur nach Rolle statt nach Knochen benannt. Ein Paket ist eine gewöhnliche Take-Bibliothek, `take-list` liest sie also. Gespeichert wird nur die Drehung von Knochen mit Rolle; Positionen, Skalierungen, Ebenenkanäle und Knochen ohne Rolle nicht, weil sie sich nicht auf ein Skelett anderer Größe übertragen lassen, und der Befehl listet sie auf. Aufnahme unter vorhandenem Namen ersetzt diesen Take.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Synopsis:** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Spielt einen Take eines Bewegungspakets auf einem Projekt ab: Jede Rolle des Takes wird in der Rollenzuordnung des Projekts gesucht (aus Knochennamen erraten oder `--map`), und die Rotationskeys werden bei Frame `at` eingefügt, `--speed`-mal so schnell, mit `--blend` Frames Überblendung in das bereits Animierte. Rollen, die das Skelett nicht hat, werden aufgelistet und übersprungen; ein Skelett ohne eine der Rollen wird abgelehnt. Die Rotationen sind Abweichungen von der Ruhepose des jeweiligen Skeletts, beide sollten also in ähnlicher Pose stehen; ein an einer Person aufgenommener Gang lässt kein vierbeiniges Skelett laufen.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3064,6 +3101,9 @@ Jeder Befehl mit einer einzeiligen Zusammenfassung und dem Abschnitt, der ihn do
 | `adaptive-player` | eine Webseite, die für jeden Betrachter volle, ruhige oder leichte Bewegung wählt | [14](#14-qualitätssicherung) |
 | `describe` | schreibt, was geschieht, als zeitgebundenen Text (WebVTT, oder JSON mit --json) | [14](#14-qualitätssicherung) |
 | `tactile` | ein Frame als Reliefliniendruck für Schwellpapier | [14](#14-qualitätssicherung) |
+| `roles` | eine Rolle pro Knochen, aus Namen erraten | [14](#14-qualitätssicherung) |
+| `pack-record` | speichert Knochendrehungen eines Bereichs in einem Bewegungspaket, nach Rolle | [14](#14-qualitätssicherung) |
+| `pack-apply` | spielt einen Take eines Pakets auf jedem Skelett mit den Rollen ab | [14](#14-qualitätssicherung) |
 | `soft-scale` | proportionales Skalieren einer Auswahl | [7](#7-physik-cloth-und-deformer) |
 | `sound` | Sound-Spuren des Projekts: list, add, edit, remove, mix | [8](#8-audio-lippensynchronisation-und-sounds) |
 | `speech-motion` | additive Nicker und Augenbrauen-Heber, getaktet auf ausgerichtete Wörter | [8](#8-audio-lippensynchronisation-und-sounds) |

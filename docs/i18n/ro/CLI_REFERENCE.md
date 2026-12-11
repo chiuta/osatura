@@ -2464,6 +2464,43 @@ $ osatura tactile person.json hand.svg --frame 3
 wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
 ```
 
+### `roles`
+
+**Sinopsis:** `osatura roles <project.json> [--json]`
+
+Tipărește rolul anatomic al fiecărui os, ghicit din nume cu clasificatorul folosit de importul mocap: `hips`, `spine.0`, `spine.1` (de la rădăcină în sus), `neck`, `head`, și `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` cu sufixul `.l` sau `.r` (vederi laterale: `.far` și `.near`). Când două oase se potrivesc unui rol, se păstrează cel mai puțin adânc, iar celelalte sunt listate. Degetele, părul, fața și accesoriile nu primesc rol. O ghicire greșită se corectează cu un fișier-hartă (`{"role": "bone"}`) dat lui `pack-record` și `pack-apply` ca `--map`.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Sinopsis:** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Stochează rotațiile cheie ale oaselor dintr-un interval de cadre ca take-ul `name` într-un pachet de mișcare, cu fiecare traseu numit după rol, nu după os. Un pachet este o bibliotecă obișnuită de take-uri, deci `take-list` îl citește. Se stochează doar rotația oaselor care au un rol; pozițiile, scalările, canalele de straturi și oasele fără rol nu, pentru că nu se transferă la un schelet de altă mărime, iar comanda le listează. Înregistrarea sub un nume existent înlocuiește acel take.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Sinopsis:** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Redă un take dintr-un pachet de mișcare pe un proiect: fiecare rol din take este căutat în harta de roluri a proiectului (ghicită din numele oaselor sau `--map`), iar cheile de rotație sunt lipite la cadrul `at`, de `--speed` ori mai repede, cu `--blend` cadre de fundal încrucișat în ce este deja animat. Rolurile pe care scheletul nu le are sunt listate și sărite; un schelet fără niciunul dintre roluri este refuzat. Rotațiile sunt diferențe față de poza de repaus a fiecărui schelet, deci cele două schelete trebuie să stea într-o poză asemănătoare; un mers înregistrat pe o persoană nu face un schelet cu patru picioare să meargă.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3065,6 +3102,9 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `adaptive-player` | o pagină web care alege mișcarea completă, calmă sau ușoară pentru fiecare spectator | [14](#14-asigurarea-calității) |
 | `describe` | scrie ce se întâmplă ca text cronometrat (WebVTT sau JSON cu --json) | [14](#14-asigurarea-calității) |
 | `tactile` | un cadru ca desen cu linii în relief pentru hârtie termosensibilă | [14](#14-asigurarea-calității) |
+| `roles` | un rol pe os, ghicit din nume | [14](#14-asigurarea-calității) |
+| `pack-record` | stochează rotațiile oaselor dintr-un interval de cadre într-un pachet de mișcare, după rol | [14](#14-asigurarea-calității) |
+| `pack-apply` | redă un take dintr-un pachet de mișcare pe orice schelet care are rolurile | [14](#14-asigurarea-calității) |
 | `soft-scale` | scalare proporțională a unei selecții | [7](#7-fizică-cloth-și-deformatoare) |
 | `sound` | piste de sunet ale proiectului: list, add, edit, remove, mix | [8](#8-audio-lip-sync-și-sunete) |
 | `speech-motion` | încuviințări și ridicări de sprâncene aditive, temporizate pe cuvintele aliniate | [8](#8-audio-lip-sync-și-sunete) |

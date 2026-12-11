@@ -2464,6 +2464,43 @@ $ osatura tactile person.json hand.svg --frame 3
 wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
 ```
 
+### `roles`
+
+**Sintassi:** `osatura roles <project.json> [--json]`
+
+Stampa il ruolo anatomico di ogni osso, dedotto dal nome con il classificatore dell'importazione mocap: `hips`, `spine.0`, `spine.1` (dalla radice in su), `neck`, `head`, e `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` con il suffisso `.l` o `.r` (viste laterali: `.far` e `.near`). Quando due ossa si adattano a un ruolo si tiene la meno profonda e le altre sono elencate. Dita, capelli, viso e oggetti non hanno ruolo. Un errore si corregge con un file di mappa (`{"role": "bone"}`) passato a `pack-record` e `pack-apply` come `--map`.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Sintassi:** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Memorizza le rotazioni chiave delle ossa di un intervallo di fotogrammi come take `name` in un pacchetto di movimento, con ogni traccia nominata per ruolo e non per osso. Un pacchetto è una normale libreria di take, quindi `take-list` lo legge. Si memorizza solo la rotazione delle ossa che hanno un ruolo; posizioni, scale, canali dei livelli e ossa senza ruolo no, perché non si trasferiscono a uno scheletro di altre dimensioni, e il comando le elenca. Registrare con un nome esistente sostituisce quel take.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Sintassi:** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Riproduce un take di un pacchetto di movimento su un progetto: ogni ruolo del take viene cercato nella mappa dei ruoli del progetto (dedotta dai nomi delle ossa, o `--map`), e le chiavi di rotazione sono incollate al fotogramma `at`, `--speed` volte più veloci, con `--blend` fotogrammi di dissolvenza verso ciò che è già animato. I ruoli che lo scheletro non ha sono elencati e saltati; uno scheletro senza nessuno dei ruoli è rifiutato. Le rotazioni sono differenze rispetto alla posa di riposo di ciascuno scheletro, quindi i due devono avere una posa simile; una camminata registrata su una persona non fa camminare uno scheletro a quattro zampe.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
 ### `golden`
 
 **Sintassi:**
@@ -3063,6 +3100,9 @@ Ogni comando con un riepilogo di una riga e la sezione che lo documenta. I sotto
 | `adaptive-player` | una pagina web che sceglie movimento completo, calmo o leggero per ogni spettatore | [14](#14-controllo-qualità) |
 | `describe` | scrive ciò che accade come testo temporizzato (WebVTT, o JSON con --json) | [14](#14-controllo-qualità) |
 | `tactile` | un fotogramma come disegno a linee in rilievo per carta a rilievo | [14](#14-controllo-qualità) |
+| `roles` | un ruolo per osso, dedotto dai nomi | [14](#14-controllo-qualità) |
+| `pack-record` | memorizza le rotazioni delle ossa di un intervallo in un pacchetto di movimento, per ruolo | [14](#14-controllo-qualità) |
+| `pack-apply` | riproduce un take di un pacchetto su qualsiasi scheletro che abbia i ruoli | [14](#14-controllo-qualità) |
 | `soft-scale` | scala proporzionale di una selezione | [7](#7-fisica-cloth-e-deformatori) |
 | `sound` | tracce sonore del progetto: list, add, edit, remove, mix | [8](#8-audio-lip-sync-e-suoni) |
 | `speech-motion` | cenni del capo e sopracciglia sollevate additivi temporizzati sulle parole allineate | [8](#8-audio-lip-sync-e-suoni) |

@@ -2460,6 +2460,43 @@ $ osatura tactile person.json hand.svg --frame 3
 wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
 ```
 
+### `roles`
+
+**Szintaxis:** `osatura roles <project.json> [--json]`
+
+Kiírja minden csont anatómiai szerepét, amelyet a nevéből a mocap-import osztályozójával találgat: `hips`, `spine.0`, `spine.1` (a gyökértől felfelé), `neck`, `head`, valamint `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` `.l` vagy `.r` utótaggal (oldalnézet: `.far` és `.near`). Ha két csont illik egy szerepre, a legkisebb mélységűt tartja meg, a többit felsorolja. Ujjak, haj, arc és kellékek nem kapnak szerepet. A téves tippet egy leképezési fájl (`{"role": "bone"}`) javítja, amelyet a `pack-record` és `pack-apply` `--map` néven kap.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Szintaxis:** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Egy képkockatartomány kulcsolt csontforgatásait `name` felvételként tárolja egy mozgáscsomagban, minden sávot szerep, nem csont szerint elnevezve. A csomag közönséges felvételtár, így a `take-list` is olvassa. Csak a szereppel bíró csontok forgatása kerül be; a pozíciók, skálák, rétegcsatornák és a szerep nélküli csontok nem, mert nem vihetők át más méretű vázra, és a parancs felsorolja őket. Meglévő néven rögzítve az a felvétel lecserélődik.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Szintaxis:** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Lejátszik egy mozgáscsomag-felvételt egy projekten: a felvétel minden szerepét megkeresi a projekt szereptérképén (a csontnevekből találgatva, vagy `--map`), a forgatáskulcsokat pedig az `at` képkockánál illeszti be, `--speed`-szoros sebességgel, `--blend` képkockányi átúsztatással a már animált anyagba. A vázon hiányzó szerepeket felsorolja és kihagyja; a szerepek egyikét sem tartalmazó vázat elutasítja. A forgatások az egyes vázak saját alapállásához mért eltérések, ezért a két váz álljon hasonló pózban; egy emberen felvett járástól egy négylábú váz nem fog járni.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
 ### `golden`
 
 **Szintaxis:**
@@ -3053,6 +3090,9 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `adaptive-player` | egyetlen weboldal, amely nézőnként teljes, nyugodt vagy könnyű mozgást választ | [14](#14-minőségbiztosítás) |
 | `describe` | kiírja, mi történik, időzített szövegként (WebVTT, vagy JSON a --json-nal) | [14](#14-minőségbiztosítás) |
 | `tactile` | egy képkocka domború vonalrajzként duzzadópapírhoz | [14](#14-minőségbiztosítás) |
+| `roles` | csontonként egy szerep, a nevekből találgatva | [14](#14-minőségbiztosítás) |
+| `pack-record` | csontforgatások tárolása mozgáscsomagban szerep szerint | [14](#14-minőségbiztosítás) |
+| `pack-apply` | lejátszik egy csomagfelvételt minden olyan vázon, amelyen megvannak a szerepek | [14](#14-minőségbiztosítás) |
 | `soft-scale` | kijelölés arányos skálázása | [7](#7-fizika-ruha-és-deformerek) |
 | `sound` | projekt hangsávjai: list, add, edit, remove, mix | [8](#8-hang-ajaksinkron-és-hangok) |
 | `speech-motion` | additív bólintások és szemöldökemelések igazított szavakra időzítve | [8](#8-hang-ajaksinkron-és-hangok) |

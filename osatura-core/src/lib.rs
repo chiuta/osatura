@@ -176,6 +176,7 @@ pub mod carry;
 pub mod describe;
 pub mod psd;
 pub mod rigstress;
+pub mod roles;
 pub mod sonify;
 #[doc(hidden)]
 pub mod overlays;

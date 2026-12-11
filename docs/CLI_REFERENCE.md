@@ -2480,6 +2480,43 @@ $ osatura tactile person.json hand.svg --frame 3
 wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
 ```
 
+### `roles`
+
+**Synopsis:** `osatura roles <project.json> [--json]`
+
+Prints the anatomical role of each bone, guessed from its name with the classifier the mocap importer uses: `hips`, `spine.0`, `spine.1` (from the root up), `neck`, `head`, and `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` with the suffix `.l` or `.r` (side views: `.far` and `.near`). When two bones fit one role the shallowest is kept and the others are listed. Fingers, hair, face and props get no role. A wrong guess is fixed with a map file (`{"role": "bone"}`) given to `pack-record` and `pack-apply` as `--map`.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Synopsis:** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Stores the keyed bone rotations of a frame range as the take `name` in a motion pack, with every track named by role instead of by bone. A pack is an ordinary take library, so `take-list` reads it. Only the rotation of bones that have a role is stored; positions, scales, layer channels and bones without a role are not, because they do not carry over to a rig of another size, and the command lists them. Recording under an existing name replaces that take.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Synopsis:** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Plays a take of a motion pack on a project: each role in the take is looked up in the project's role map (guessed from bone names, or `--map`), and the rotation keys are pasted at frame `at`, `--speed` times as fast, with `--blend` frames of cross-fade into what is already animated. Roles the rig does not have are listed and skipped; a rig with none of the roles is refused. The rotations are deltas from each rig's own rest pose, so the two rigs should stand in a similar pose; a walk recorded on a person does not make a four-legged rig walk.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3081,6 +3118,9 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `adaptive-player` | one web page that picks full, calm or light motion for each viewer | [14](#14-quality-assurance) |
 | `describe` | write what happens as timed text (WebVTT, or JSON with --json) | [14](#14-quality-assurance) |
 | `tactile` | one frame as a raised-line drawing for swell paper | [14](#14-quality-assurance) |
+| `roles` | one role per bone, guessed from names | [14](#14-quality-assurance) |
+| `pack-record` | store bone rotations of a frame range in a motion pack, keyed by role | [14](#14-quality-assurance) |
+| `pack-apply` | play a motion pack take on any rig that has the roles | [14](#14-quality-assurance) |
 | `soft-scale` | proportional scaling of a selection | [7](#7-physics-cloth-and-deformers) |
 | `sound` | project sound tracks: list, add, edit, remove, mix | [8](#8-audio-lip-sync-and-sounds) |
 | `speech-motion` | additive nods and brow raises timed on aligned words | [8](#8-audio-lip-sync-and-sounds) |

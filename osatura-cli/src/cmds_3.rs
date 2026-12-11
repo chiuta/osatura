@@ -50,6 +50,53 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             println!("applied {k} tracks; wrote {out}");
             Ok(())
         }
+        ["roles", path] => {
+            use osatura_core::roles;
+            let p = load_project(path)?;
+            let d = roles::detect(&p);
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&d).map_err(|e| e.to_string())?);
+            } else {
+                for (r, b) in &d.roles {
+                    println!("{r:<16} {b}");
+                }
+                println!("{} role(s) found, {} bone(s) without one", d.roles.len(), d.unassigned.len());
+                for (r, others) in &d.ambiguous {
+                    println!("  '{r}' also fits {}; the shallowest bone was kept", others.join(", "));
+                }
+            }
+            Ok(())
+        }
+        ["pack-record", path, pack, name, from, to] => {
+            use osatura_core::roles;
+            let p = load_project(path)?;
+            let map = role_map(a, &p)?;
+            let mut l = if Path::new(pack).exists() { load_library(pack)? } else { motionlib::Library::default() };
+            let n = |s: &str| s.parse::<f32>().map_err(|_| format!("bad number '{s}'"));
+            let r = roles::pack_record(&mut l, &p, &map, name, n(from)?, n(to)?)?;
+            guard_out(path, pack)?;
+            fwrite(pack, l.to_json())?;
+            println!("recorded {} rotation track(s) of '{name}' by role into {pack}", r.tracks);
+            if !r.skipped.is_empty() {
+                println!("  not stored (only bone rotation of a bone with a role is portable): {}", r.skipped.join(", "));
+            }
+            Ok(())
+        }
+        ["pack-apply", path, out, pack, name, at] => {
+            use osatura_core::roles;
+            guard_out(path, out)?;
+            let mut p = load_project(path)?;
+            let map = role_map(a, &p)?;
+            let l = load_library(pack)?;
+            let r = roles::pack_apply(&mut p, &map, &l, name, at.parse().map_err(|_| format!("bad frame '{at}'"))?, num(a, "--speed", 1.0)?, num(a, "--blend", 0.0)?)?;
+            compile(p.clone(), path)?;
+            write_json(&p, out)?;
+            println!("played {} track(s) of '{name}'; wrote {out}", r.played);
+            if !r.missing_roles.is_empty() {
+                println!("  this rig has no bone for: {}", r.missing_roles.join(", "));
+            }
+            Ok(())
+        }
         ["take-list", lib] => {
             let l = load_library(lib)?;
             for t in &l.takes { println!("{} ({} frames, {} tracks)", t.name, t.length, t.tracks.len()); }
@@ -503,4 +550,16 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
         }
     })();
     handled.get().then_some(r)
+}
+
+/// The role map of a project: `--map roles.json` (an object role -> bone) or the guess from the bone names.
+fn role_map(a: &Args, p: &osatura_core::project::Project) -> Result<osatura_core::roles::RoleMap, String> {
+    match a.opts.get("--map") {
+        Some(f) => {
+            let m: osatura_core::roles::RoleMap = read_json(f)?;
+            osatura_core::roles::check_map(p, &m)?;
+            Ok(m)
+        }
+        None => Ok(osatura_core::roles::detect(p).roles),
+    }
 }

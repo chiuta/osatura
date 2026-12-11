@@ -2464,6 +2464,43 @@ $ osatura tactile person.json hand.svg --frame 3
 wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
 ```
 
+### `roles`
+
+**Synopsis :** `osatura roles <project.json> [--json]`
+
+Affiche le rôle anatomique de chaque os, deviné d'après son nom avec le classificateur de l'import mocap : `hips`, `spine.0`, `spine.1` (de la racine vers le haut), `neck`, `head`, et `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` avec le suffixe `.l` ou `.r` (vues de profil : `.far` et `.near`). Quand deux os conviennent à un rôle, le moins profond est gardé et les autres sont listés. Doigts, cheveux, visage et accessoires n'ont pas de rôle. Une erreur se corrige avec un fichier de correspondance (`{"role": "bone"}`) passé à `pack-record` et `pack-apply` par `--map`.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Synopsis :** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Stocke les rotations clés des os d'une plage d'images comme la prise `name` d'un pack de mouvement, chaque piste étant nommée par rôle et non par os. Un pack est une bibliothèque de prises ordinaire, que `take-list` sait lire. Seule la rotation des os qui ont un rôle est stockée ; positions, échelles, canaux de calques et os sans rôle ne le sont pas, car ils ne se transposent pas à un squelette d'une autre taille, et la commande les liste. Enregistrer sous un nom existant remplace cette prise.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Synopsis :** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Joue une prise d'un pack de mouvement sur un projet : chaque rôle de la prise est cherché dans la carte des rôles du projet (devinée d'après les noms d'os, ou `--map`), et les clés de rotation sont collées à l'image `at`, `--speed` fois plus vite, avec `--blend` images de fondu enchaîné vers ce qui est déjà animé. Les rôles que le squelette n'a pas sont listés et ignorés ; un squelette sans aucun des rôles est refusé. Les rotations sont des écarts par rapport à la pose de repos de chaque squelette, les deux doivent donc avoir une pose semblable ; une marche enregistrée sur une personne ne fait pas marcher un squelette à quatre pattes.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
 ### `golden`
 
 **Synopsis :**
@@ -3065,6 +3102,9 @@ Chaque commande avec un résumé d'une ligne et la section qui la documente. Les
 | `adaptive-player` | une page web qui choisit le mouvement complet, calme ou léger pour chaque spectateur | [14](#14-assurance-qualité) |
 | `describe` | écrire ce qui se passe en texte minuté (WebVTT, ou JSON avec --json) | [14](#14-assurance-qualité) |
 | `tactile` | une image en dessin à traits en relief pour papier gonflable | [14](#14-assurance-qualité) |
+| `roles` | un rôle par os, deviné d'après les noms | [14](#14-assurance-qualité) |
+| `pack-record` | stocker les rotations d'os d'une plage d'images dans un pack de mouvement, par rôle | [14](#14-assurance-qualité) |
+| `pack-apply` | jouer une prise d'un pack de mouvement sur tout squelette qui a les rôles | [14](#14-assurance-qualité) |
 | `soft-scale` | mise à l'échelle proportionnelle d'une sélection | [7](#7-physique-tissu-et-déformateurs) |
 | `sound` | pistes sonores du projet : list, add, edit, remove, mix | [8](#8-audio-synchronisation-labiale-et-sons) |
 | `speech-motion` | hochements de tête et haussements de sourcils additifs cadencés sur les mots alignés | [8](#8-audio-synchronisation-labiale-et-sons) |

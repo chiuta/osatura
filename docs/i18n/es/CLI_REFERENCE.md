@@ -2464,6 +2464,43 @@ $ osatura tactile person.json hand.svg --frame 3
 wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
 ```
 
+### `roles`
+
+**Sinopsis:** `osatura roles <project.json> [--json]`
+
+Imprime el papel anatómico de cada hueso, deducido de su nombre con el clasificador de la importación mocap: `hips`, `spine.0`, `spine.1` (de la raíz hacia arriba), `neck`, `head`, y `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` con el sufijo `.l` o `.r` (vistas laterales: `.far` y `.near`). Si dos huesos encajan en un papel se conserva el menos profundo y los demás se enumeran. Dedos, pelo, cara y accesorios no reciben papel. Un error se corrige con un archivo de mapa (`{"role": "bone"}`) pasado a `pack-record` y `pack-apply` como `--map`.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Sinopsis:** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Guarda las rotaciones clave de los huesos de un rango de fotogramas como la toma `name` de un paquete de movimiento, con cada pista nombrada por papel y no por hueso. Un paquete es una biblioteca de tomas corriente, así que `take-list` lo lee. Solo se guarda la rotación de los huesos que tienen un papel; posiciones, escalas, canales de capas y huesos sin papel no, porque no pasan a un esqueleto de otro tamaño, y el comando los enumera. Grabar con un nombre existente sustituye esa toma.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Sinopsis:** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Reproduce una toma de un paquete de movimiento en un proyecto: cada papel de la toma se busca en el mapa de papeles del proyecto (deducido de los nombres de huesos, o `--map`), y las claves de rotación se pegan en el fotograma `at`, `--speed` veces más rápido, con `--blend` fotogramas de fundido hacia lo que ya está animado. Los papeles que el esqueleto no tiene se enumeran y se omiten; un esqueleto sin ninguno de los papeles se rechaza. Las rotaciones son diferencias respecto a la pose de reposo de cada esqueleto, así que ambos deben tener una pose parecida; una caminata grabada en una persona no hace caminar a un esqueleto de cuatro patas.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3063,6 +3100,9 @@ Cada comando con un resumen de una línea y la sección que lo documenta. Los su
 | `adaptive-player` | una página web que elige movimiento completo, calmado o ligero para cada espectador | [14](#14-control-de-calidad) |
 | `describe` | escribe lo que ocurre como texto temporizado (WebVTT, o JSON con --json) | [14](#14-control-de-calidad) |
 | `tactile` | un fotograma como dibujo de líneas en relieve para papel hinchable | [14](#14-control-de-calidad) |
+| `roles` | un papel por hueso, deducido de los nombres | [14](#14-control-de-calidad) |
+| `pack-record` | guarda rotaciones de huesos de un rango en un paquete de movimiento, por papel | [14](#14-control-de-calidad) |
+| `pack-apply` | reproduce una toma de un paquete en cualquier esqueleto que tenga los papeles | [14](#14-control-de-calidad) |
 | `soft-scale` | escalado proporcional de una selección | [7](#7-física-tela-y-deformadores) |
 | `sound` | pistas de sonido del proyecto: list, add, edit, remove, mix | [8](#8-audio-lip-sync-y-sonidos) |
 | `speech-motion` | asentimientos y alzamientos de cejas aditivos temporizados sobre las palabras alineadas | [8](#8-audio-lip-sync-y-sonidos) |
