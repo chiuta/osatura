@@ -463,4 +463,45 @@ mod tests {
             let _ = unpack(&[MAGIC.as_slice(), b"\n", &junk].concat());
         }
     }
+
+    /// Flip, insert and delete bytes of valid carriers (GIF, PNG, HTML) many times: nothing may panic, and a changed
+    /// carrier that still extracts must give exactly the original source (the checksum) or an error, never other text.
+    #[test]
+    fn mutated_carriers_never_panic_and_never_give_other_text() {
+        let (text, e) = small();
+        let carriers = [
+            embed(&crate::export::gif_bytes(&e, 0.25).unwrap(), Kind::Gif, 0.25, "", &text).unwrap(),
+            embed(&crate::export::html_player(&e).into_bytes(), Kind::Html, 1.0, "", &text).unwrap(),
+            embed(&crate::open_formats::apng_bytes(&e, 0.25).unwrap(), Kind::Apng, 0.25, "", &text).unwrap(),
+        ];
+        let mut st = 0x1234_5678_9ABC_DEF1u64;
+        let mut next = move || {
+            st ^= st << 13;
+            st ^= st >> 7;
+            st ^= st << 17;
+            st
+        };
+        for c in carriers.iter() {
+            for _ in 0..400 {
+                let mut m = c.clone();
+                for _ in 0..(1 + next() % 4) {
+                    let at = (next() as usize) % m.len().max(1);
+                    match next() % 3 {
+                        0 => m[at] ^= 1 << (next() % 8),
+                        1 => m.insert(at, next() as u8),
+                        _ => {
+                            m.remove(at);
+                        }
+                    }
+                    if m.is_empty() {
+                        m.push(0);
+                    }
+                }
+                if let Ok(got) = extract(&m) {
+                    assert_eq!(got.source, text, "a damaged carrier gave different text");
+                }
+                let _ = verify(&m);
+            }
+        }
+    }
 }
