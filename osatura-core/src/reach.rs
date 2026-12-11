@@ -21,11 +21,14 @@ pub struct ReachOptions {
     /// How close, in stage units, counts as reached.
     pub tolerance: f32,
     pub max_iterations: usize,
+    /// Wall-clock budget in milliseconds; every step compiles the project again, so a very large project would
+    /// otherwise take minutes.
+    pub max_millis: u64,
 }
 
 impl Default for ReachOptions {
     fn default() -> Self {
-        ReachOptions { through: 2, tolerance: 0.5, max_iterations: 40 }
+        ReachOptions { through: 2, tolerance: 0.5, max_iterations: 40, max_millis: 20_000 }
     }
 }
 
@@ -166,8 +169,12 @@ pub fn reach(project: &Project, bone: &str, frame: f32, target: Vec2, o: &ReachO
     let (mut d, mut tip) = if start_distance <= o.tolerance { (start_distance, start_tip) } else { err_of(&vals)? };
     let mut mu = 1.0_f32;
     let mut it = 0;
+    let started = std::time::Instant::now();
     let k = names.len();
     while it < o.max_iterations && d > o.tolerance {
+        if started.elapsed().as_millis() as u64 > o.max_millis {
+            break;
+        }
         it += 1;
         let mut jac = vec![[0.0_f32; 2]; k];
         for i in 0..k {
@@ -179,6 +186,9 @@ pub fn reach(project: &Project, bone: &str, frame: f32, target: Vec2, o: &ReachO
         let e = [target.x - tip.x, target.y - tip.y];
         let mut accepted = false;
         for _ in 0..8 {
+            if started.elapsed().as_millis() as u64 > o.max_millis {
+                break;
+            }
             let mut a = vec![vec![0.0_f32; k]; k];
             let mut b = vec![0.0_f32; k];
             for i in 0..k {
@@ -269,6 +279,16 @@ mod tests {
         let (q, r) = reach(&p, "hand", 3.0, t, &ReachOptions::default()).unwrap();
         assert!(r.reached && r.iterations == 0);
         assert_eq!(q.unwrap().channels.len(), p.channels.len());
+    }
+
+    #[test]
+    fn the_time_budget_stops_the_search() {
+        let p = arm();
+        let t0 = tip_at(&p, "arm_low", 6.0);
+        let o = ReachOptions { max_millis: 0, ..Default::default() };
+        let t = std::time::Instant::now();
+        let (q, r) = reach(&p, "arm_low", 6.0, Vec2::new(t0.x + 12.0, t0.y - 9.0), &o).unwrap();
+        assert!(q.is_none() && !r.reached && t.elapsed().as_secs() < 5);
     }
 
     #[test]

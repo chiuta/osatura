@@ -89,7 +89,7 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             let map = role_map(a, &p)?;
             let l = load_library(pack)?;
             let r = roles::pack_apply(&mut p, &map, &l, name, at.parse().map_err(|_| format!("bad frame '{at}'"))?, num(a, "--speed", 1.0)?, num(a, "--blend", 0.0)?)?;
-            compile(p.clone(), path)?;
+            compile_result(p.clone(), path, "pack-apply")?;
             write_json(&p, out)?;
             println!("played {} track(s) of '{name}'; wrote {out}", r.played);
             if !r.missing_roles.is_empty() {
@@ -115,7 +115,7 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             }
             match q {
                 Some(q) => {
-                    compile(q.clone(), path)?;
+                    compile_result(q.clone(), path, "reach")?;
                     write_json(&q, out)?;
                     println!("wrote {out}");
                     Ok(())
@@ -184,7 +184,7 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             let map = role_map(a, &p)?;
             let tempo = match a.opts.get("--tempo") { Some(_) => Some(num(a, "--tempo", 120.0)?), None => None };
             let r = dance::apply(&mut p, &map, &s, num(a, "--at", 0.0)?, tempo)?;
-            compile(p.clone(), path)?;
+            compile_result(p.clone(), path, "dance apply")?;
             write_json(&p, out)?;
             println!("wrote {out}: {} event(s) on {} leg bone track(s)", s.events.len(), r.played);
             Ok(())
@@ -220,6 +220,12 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
                 }
                 if !rep.silent_slots.is_empty() {
                     println!("  no input for: {}", rep.silent_slots.join(", "));
+                }
+                if b.cut_frames > 0 {
+                    println!("  {} frame(s) of the performance lie after the last frame of the project and were not baked", b.cut_frames);
+                }
+                for n in &b.notes {
+                    println!("  {n}");
                 }
                 println!("baked {} channel(s), {} key(s); wrote {out}", b.channels, b.param_keys);
             }
@@ -711,4 +717,10 @@ fn read_small(path: &str) -> Result<String, String> {
         return Err(format!("{path} is larger than 4 MB"));
     }
     fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))
+}
+
+/// Compile an edited project; when it is not valid the message says the edit is to blame and that nothing was written
+/// (the plain message would name the input file, which is fine).
+fn compile_result(p: osatura_core::Project, path: &str, what: &str) -> Result<(), String> {
+    compile(p, path).map(|_| ()).map_err(|e| e.replacen(&format!("{path} is not a valid project"), &format!("the result of {what} would not be a valid project (nothing was written; {path} is unchanged)"), 1))
 }

@@ -167,6 +167,9 @@ pub fn apply(p: &mut Project, roles: &RoleMap, s: &Score, at: f32, tempo: Option
     if !(20.0..=300.0).contains(&tempo) || !at.is_finite() || at < 0.0 {
         return Err("tempo must be 20..300 and the start frame 0 or more".into());
     }
+    if at > p.frames as f32 {
+        return Err(format!("the start frame {at} is after the last frame of the project ({})", p.frames));
+    }
     let fpb = p.fps * 60.0 / tempo;
     let mut played = 0;
     for limb in [Limb::Left, Limb::Right] {

@@ -132,7 +132,8 @@ pub fn pack_record(lib: &mut Library, p: &Project, roles: &RoleMap, name: &str, 
         if !matches!(c.source, Source::Keys { .. }) || !(c.mode == Mode::Replace || c.mode == Mode::Add) {
             continue;
         }
-        if c.prop == Prop::BoneAngle && by_bone.contains_key(c.target.as_str()) {
+        // an additive track would come back as a replacing one, which is a different motion: leave it out and say so
+        if c.prop == Prop::BoneAngle && c.mode == Mode::Replace && by_bone.contains_key(c.target.as_str()) {
             keep.push(c.target.clone());
         } else {
             let s = format!("{}:{:?}", c.target, c.prop);
@@ -172,6 +173,14 @@ pub struct ApplyReport {
 pub fn pack_apply(p: &mut Project, roles: &RoleMap, lib: &Library, name: &str, at: f32, speed: f32, blend: f32) -> Result<ApplyReport, String> {
     check_map(p, roles)?;
     let take = lib.find(name).ok_or_else(|| format!("no take '{name}' in the pack"))?;
+    if !take.length.is_finite() || take.length < 0.0 || take.length > 1.0e6 {
+        return Err(format!("the take '{name}' has a length of {} frames; it must be 0 to 1000000", take.length));
+    }
+    for t in &take.tracks {
+        if t.keys.iter().any(|k| !k.frame.is_finite() || k.frame < 0.0 || k.frame > take.length.max(1.0e6) || !k.value.is_finite() || k.value.abs() > 1.0e4) {
+            return Err(format!("the take '{name}' has a key with a frame outside 0..1000000 or a rotation beyond 10000 degrees on '{}'", t.target));
+        }
+    }
     let mut missing = Vec::new();
     let mut t = take.clone();
     t.tracks.retain(|tr| {
@@ -238,6 +247,25 @@ mod tests {
         let rep = pack_apply(&mut q, &map, &lib, "walk", 0.0, 1.0, 0.0).unwrap();
         assert_eq!(rep.played, r.tracks);
         assert!(q.channels.iter().all(|c| c.target.starts_with("zz_")));
+    }
+
+    #[test]
+    fn a_hostile_pack_is_refused_before_anything_changes() {
+        let mut p = person();
+        let roles = detect(&p).roles;
+        let mut lib = Library::default();
+        pack_record(&mut lib, &p, &roles, "walk", 0.0, 24.0).unwrap();
+        let before = p.clone();
+        let mut bad = lib.clone();
+        bad.takes[0].length = -5.0;
+        assert!(pack_apply(&mut p, &roles, &bad, "walk", 0.0, 1.0, 0.0).is_err());
+        let mut bad = lib.clone();
+        bad.takes[0].tracks[0].keys[0].value = f32::MAX;
+        assert!(pack_apply(&mut p, &roles, &bad, "walk", 0.0, 1.0, 0.0).is_err());
+        let mut bad = lib.clone();
+        bad.takes[0].tracks[0].keys[0].frame = f32::NAN;
+        assert!(pack_apply(&mut p, &roles, &bad, "walk", 0.0, 1.0, 0.0).is_err());
+        assert_eq!(p, before, "a refused pack leaves the project alone");
     }
 
     #[test]

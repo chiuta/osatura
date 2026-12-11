@@ -69,6 +69,9 @@ fn frames_of(p: &Project) -> Result<Vec<String>, String> {
     Ok((0..p.frames).map(|f| render_frame(&e, f as f32, &RenderOptions { show_bones: false })).collect())
 }
 
+/// Largest size of one version's frames (the page holds three versions, identical frames stored once).
+pub const MAX_VERSION_BYTES: usize = 80 * 1024 * 1024;
+
 pub fn adaptive_player(engine: &Engine, o: &AdaptiveOptions) -> Result<(String, AdaptiveReport), String> {
     let p = &engine.project;
     if !(o.calm_factor.is_finite() && (0.0..=1.0).contains(&o.calm_factor)) {
@@ -82,6 +85,11 @@ pub fn adaptive_player(engine: &Engine, o: &AdaptiveOptions) -> Result<(String, 
     }
     crate::export::check_budget(p)?;
     let full = frames_of(p)?;
+    // three versions are held at once; refuse before the work and memory triple
+    let full_bytes: usize = full.iter().map(|f| f.len()).sum();
+    if full_bytes > MAX_VERSION_BYTES {
+        return Err(format!("one version of the animation is {} MB of vector frames, over the {} MB limit for a page that holds three; shorten it, simplify it or use `export` with a smaller scale", full_bytes / 1_000_000, MAX_VERSION_BYTES / 1_000_000));
+    }
     let calm = frames_of(&crate::safety::reduced_motion_twin(p, o.calm_factor))?;
     let (light, light_note) = match crate::lod::build(p, &crate::lod::LodOptions::new(o.light_tolerance_px, 1.0, 2)) {
         Ok(levels) if levels.len() > 1 => match frames_of(&levels[1].project) {

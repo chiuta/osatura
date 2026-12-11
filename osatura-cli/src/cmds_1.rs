@@ -266,7 +266,11 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
         ["rig-stress", path] => {
             use osatura_core::rigstress;
             let p = load_project(path)?;
-            let o = rigstress::StressOptions { samples: num(a, "--samples", 64.0)? as usize, seed: num(a, "--seed", 1.0)? as u64, default_range: num(a, "--range", 60.0)?, keep: num(a, "--top", 5.0)?.max(1.0) as usize };
+            let samples = num(a, "--samples", 64.0)?;
+            if !(samples.is_finite() && samples >= 0.0 && samples.fract() == 0.0) {
+                return Err(format!("--samples must be a whole number of poses, 0 or more, got {samples}"));
+            }
+            let o = rigstress::StressOptions { samples: samples as usize, seed: num(a, "--seed", 1.0)? as u64, default_range: num(a, "--range", 60.0)?, keep: num(a, "--top", 5.0)?.max(1.0) as usize };
             let r = rigstress::stress(&p, &o)?;
             if let Some(out) = a.opts.get("--out") {
                 guard_out(path, out)?;
