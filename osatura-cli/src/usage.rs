@@ -69,6 +69,9 @@ SAFETY
   osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]   the smallest change of rotation keys that puts the tip of a bone at a point at one frame
   osatura signature learn <out.json> <project.json>...   learn how you key (spacing, speed, holds, easing, overshoot, anticipation) from your own projects
   osatura signature check <project.json> <signature.json> [--json]   which measures of a project fall outside your usual range
+  osatura dance library [NAME]   list the short example step patterns, or print one as score text
+  osatura dance staff <score.txt|NAME>   the score as a text staff, one column per leg
+  osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]   compile a dance score to leg rotation keys on any side-view rig with leg roles
   osatura roles <project.json> [--json]   the anatomical role of each bone, guessed from its name (head, thigh.l, spine.0 ...)
   osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]   store bone rotations of a frame range in a motion pack, keyed by role
   osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]   play a motion pack take on any rig that has the roles

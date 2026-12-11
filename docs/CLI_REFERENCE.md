@@ -2560,6 +2560,45 @@ speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGH
 4 of 8 measure(s) outside your usual range
 ```
 
+### `dance apply`
+
+**Synopsis:** `osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]`
+
+Compiles a dance score to rotation keys on the thigh and shin of each leg and writes the project. A score is a text file, one event per line: `beat limb action [direction]`, for example `1.5 right stamp forward`; `name` and `tempo` lines are optional and `#` starts a comment. Limbs are `left` and `right`, actions `step`, `lift`, `stamp` and `close`, directions `forward`, `back` and `place`. The legs are found through the rig's roles (`thigh.l`/`shin.l`, or `thigh.near`/`shin.near` for a side view, where left is the near leg); `--map` gives a role map by hand. `--at` is the start frame, `--tempo` overrides the beats per minute, and existing leg keys inside the span are replaced. The notation is inspired by movement notation but is not Labanotation, does not read or write it, and covers foot work in side view only: no turns, arms or levels. Every error names its line.
+
+```
+$ osatura dance apply person.json out.json hora-basic --tempo 100
+wrote out.json: 8 event(s) on 4 leg bone track(s)
+```
+
+### `dance staff`
+
+**Synopsis:** `osatura dance staff <score.txt|NAME>`
+
+Prints a score as a text staff: one row per half beat, one column per leg, with `^` for a step forward, `v` back, `o` in place, `~` for a lift, `*` for a stamp and `=` for a close. `NAME` is a pattern from `dance library`. It checks the score, so it also serves as a validator.
+
+```
+$ osatura dance staff sarba-basic
+sarba-basic, 150 beats per minute
+  beat | left     | right
+ -----+----------+---------
+    0 |          | ^ step
+...
+```
+
+### `dance library`
+
+**Synopsis:** `osatura dance library [NAME]`
+
+Lists the three short example patterns that ship with the program, `hora-basic`, `sarba-basic` and `batuta-stamps`, or prints one as score text to copy and edit. They are written to show the notation and to test it, in the manner of a hora, a sârbă and stamped steps; they are illustrations, not a record of how any village or ensemble dances them.
+
+```
+$ osatura dance library
+hora-basic       8 event(s), 112 beats per minute
+sarba-basic      8 event(s), 150 beats per minute
+batuta-stamps    5 event(s), 132 beats per minute
+```
+
 ### `golden`
 
 **Synopsis:**
@@ -3167,6 +3206,9 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `reach` | the smallest change of rotation keys that puts the tip of a bone at a point at one frame | [14](#14-quality-assurance) |
 | `signature` | learn how you key (spacing, speed, holds, easing, overshoot, anticipation) from your own projects | [14](#14-quality-assurance) |
 | `signature check` | which measures of a project fall outside your usual range | [14](#14-quality-assurance) |
+| `dance apply` | compile a dance score to leg rotation keys on any side-view rig with leg roles | [14](#14-quality-assurance) |
+| `dance staff` | the score as a text staff, one column per leg | [14](#14-quality-assurance) |
+| `dance library` | list the short example step patterns, or print one as score text | [14](#14-quality-assurance) |
 | `soft-scale` | proportional scaling of a selection | [7](#7-physics-cloth-and-deformers) |
 | `sound` | project sound tracks: list, add, edit, remove, mix | [8](#8-audio-lip-sync-and-sounds) |
 | `speech-motion` | additive nods and brow raises timed on aligned words | [8](#8-audio-lip-sync-and-sounds) |

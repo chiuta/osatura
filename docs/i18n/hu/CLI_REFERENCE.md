@@ -2540,6 +2540,45 @@ speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGH
 4 of 8 measure(s) outside your usual range
 ```
 
+### `dance apply`
+
+**Szintaxis:** `osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]`
+
+Egy tánc-partitúrát forgatáskulcsokká fordít minden láb combján és lábszárán, és kiírja a projektet. A partitúra szövegfájl, soronként egy eseménnyel: `beat limb action [direction]`, például `1.5 right stamp forward`; a `name` és a `tempo` sor elhagyható, a `#` megjegyzést kezd. A végtagok `left` és `right`, a műveletek `step`, `lift`, `stamp` és `close`, az irányok `forward`, `back` és `place`. A lábakat a váz szerepein át találja meg (`thigh.l`/`shin.l`, oldalnézetben `thigh.near`/`shin.near`, ahol a bal a közeli láb); a `--map` kézzel adott szereptérkép. Az `--at` a kezdő képkocka, a `--tempo` felülírja az ütemszámot, és a tartományba eső meglévő lábkulcsok lecserélődnek. A jelölés a mozgásjelölésből merít ihletet, de nem Labanotation, nem olvassa és nem írja, és csak oldalnézeti lábmunkát fed le: nincs benne forgás, kar vagy szint. Minden hiba megnevezi a sorát.
+
+```
+$ osatura dance apply person.json out.json hora-basic --tempo 100
+wrote out.json: 8 event(s) on 4 leg bone track(s)
+```
+
+### `dance staff`
+
+**Szintaxis:** `osatura dance staff <score.txt|NAME>`
+
+A partitúrát szöveges kottaként írja ki: félütemenként egy sor, lábanként egy oszlop, `^` jelöli az előrelépést, `v` a hátralépést, `o` a helybenlépést, `~` a felemelést, `*` a dobbantást és `=` az összezárást. A `NAME` a `dance library` egy mintája. Ellenőrzi a partitúrát, így érvényesítőként is szolgál.
+
+```
+$ osatura dance staff sarba-basic
+sarba-basic, 150 beats per minute
+  beat | left     | right
+ -----+----------+---------
+    0 |          | ^ step
+...
+```
+
+### `dance library`
+
+**Szintaxis:** `osatura dance library [NAME]`
+
+Felsorolja a programmal érkező három rövid példamintát, a `hora-basic`, `sarba-basic` és `batuta-stamps` mintát, vagy egyet partitúraszövegként kiír, hogy másolható és szerkeszthető legyen. A jelölés bemutatására és tesztelésére készültek, egy hora, egy sârbă és dobbantott lépések mintájára; illusztrációk, nem annak feljegyzése, hogyan járja őket bármely falu vagy együttes.
+
+```
+$ osatura dance library
+hora-basic       8 event(s), 112 beats per minute
+sarba-basic      8 event(s), 150 beats per minute
+batuta-stamps    5 event(s), 132 beats per minute
+```
+
 ### `golden`
 
 **Szintaxis:**
@@ -3139,6 +3178,9 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `reach` | a legkisebb forgatáskulcs-változtatás, amely egy csontvéget egy képkockán egy pontra visz | [14](#14-minőségbiztosítás) |
 | `signature` | megtanulja, hogyan kulcsolsz (távolság, sebesség, tartás, easing, túllövés, előkészítés) | [14](#14-minőségbiztosítás) |
 | `signature check` | a projekt mely mértékei esnek kívül a szokásos tartományodon | [14](#14-minőségbiztosítás) |
+| `dance apply` | tánc-partitúrát lábforgatás-kulcsokká fordít bármely oldalnézeti, lábszerepes vázon | [14](#14-minőségbiztosítás) |
+| `dance staff` | a partitúra szöveges kottaként, lábanként egy oszlop | [14](#14-minőségbiztosítás) |
+| `dance library` | felsorolja a rövid példalépésmintákat, vagy egyet partitúraszövegként kiír | [14](#14-minőségbiztosítás) |
 | `soft-scale` | kijelölés arányos skálázása | [7](#7-fizika-ruha-és-deformerek) |
 | `sound` | projekt hangsávjai: list, add, edit, remove, mix | [8](#8-hang-ajaksinkron-és-hangok) |
 | `speech-motion` | additív bólintások és szemöldökemelések igazított szavakra időzítve | [8](#8-hang-ajaksinkron-és-hangok) |

@@ -159,6 +159,36 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             }
             Ok(())
         }
+        ["dance", "library"] => {
+            for (n, t) in osatura_core::dance::library() {
+                let s = osatura_core::dance::parse(t)?;
+                println!("{n:<16} {} event(s), {} beats per minute", s.events.len(), s.tempo);
+            }
+            Ok(())
+        }
+        ["dance", "library", name] => {
+            let (_, t) = osatura_core::dance::library().into_iter().find(|(n, _)| n == name).ok_or_else(|| format!("no pattern '{name}' in the library (see: osatura dance library)"))?;
+            print!("{t}");
+            Ok(())
+        }
+        ["dance", "staff", score] => {
+            let s = osatura_core::dance::parse(&dance_text(score)?)?;
+            print!("{}", osatura_core::dance::staff(&s));
+            Ok(())
+        }
+        ["dance", "apply", path, out, score] => {
+            use osatura_core::dance;
+            guard_out(path, out)?;
+            let s = dance::parse(&dance_text(score)?)?;
+            let mut p = load_project(path)?;
+            let map = role_map(a, &p)?;
+            let tempo = match a.opts.get("--tempo") { Some(_) => Some(num(a, "--tempo", 120.0)?), None => None };
+            let r = dance::apply(&mut p, &map, &s, num(a, "--at", 0.0)?, tempo)?;
+            compile(p.clone(), path)?;
+            write_json(&p, out)?;
+            println!("wrote {out}: {} event(s) on {} leg bone track(s)", s.events.len(), r.played);
+            Ok(())
+        }
         ["take-list", lib] => {
             let l = load_library(lib)?;
             for t in &l.takes { println!("{} ({} frames, {} tracks)", t.name, t.length, t.tracks.len()); }
@@ -624,4 +654,16 @@ fn role_map(a: &Args, p: &osatura_core::project::Project) -> Result<osatura_core
         }
         None => Ok(osatura_core::roles::detect(p).roles),
     }
+}
+
+/// A dance score given as a library name or a file.
+fn dance_text(arg: &str) -> Result<String, String> {
+    if let Some((_, t)) = osatura_core::dance::library().into_iter().find(|(n, _)| *n == arg) {
+        return Ok(t.to_string());
+    }
+    let md = fs::metadata(arg).map_err(|e| format!("'{arg}' is neither a library pattern nor a readable file: {e}"))?;
+    if md.len() > 1_000_000 {
+        return Err(format!("{arg} is larger than 1 MB; a score is a few lines"));
+    }
+    fs::read_to_string(arg).map_err(|e| format!("cannot read {arg}: {e}"))
 }

@@ -2544,6 +2544,45 @@ speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGH
 4 of 8 measure(s) outside your usual range
 ```
 
+### `dance apply`
+
+**Sinopsis:** `osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]`
+
+Compilează o partitură de dans în chei de rotație pe coapsa și pulpa fiecărui picior și scrie proiectul. O partitură este un fișier text, un eveniment pe linie: `beat limb action [direction]`, de exemplu `1.5 right stamp forward`; liniile `name` și `tempo` sunt opționale, iar `#` începe un comentariu. Membrele sunt `left` și `right`, acțiunile `step`, `lift`, `stamp` și `close`, direcțiile `forward`, `back` și `place`. Picioarele sunt găsite prin rolurile scheletului (`thigh.l`/`shin.l`, sau `thigh.near`/`shin.near` pentru o vedere laterală, unde stânga este piciorul apropiat); `--map` dă o hartă de roluri manual. `--at` este cadrul de start, `--tempo` înlocuiește bătăile pe minut, iar cheile existente ale picioarelor din interval sunt înlocuite. Notația este inspirată de notația mișcării, dar nu este Labanotation, nu o citește și nu o scrie, și acoperă doar lucrul picioarelor în vedere laterală: fără întoarceri, brațe sau niveluri. Fiecare eroare numește linia ei.
+
+```
+$ osatura dance apply person.json out.json hora-basic --tempo 100
+wrote out.json: 8 event(s) on 4 leg bone track(s)
+```
+
+### `dance staff`
+
+**Sinopsis:** `osatura dance staff <score.txt|NAME>`
+
+Tipărește o partitură ca portativ de text: un rând pe jumătate de timp, o coloană pe picior, cu `^` pentru pas înainte, `v` înapoi, `o` pe loc, `~` pentru ridicare, `*` pentru bătaie și `=` pentru apropiere. `NAME` este un tipar din `dance library`. Verifică partitura, deci servește și ca validator.
+
+```
+$ osatura dance staff sarba-basic
+sarba-basic, 150 beats per minute
+  beat | left     | right
+ -----+----------+---------
+    0 |          | ^ step
+...
+```
+
+### `dance library`
+
+**Sinopsis:** `osatura dance library [NAME]`
+
+Listează cele trei tipare scurte de exemplu livrate cu programul, `hora-basic`, `sarba-basic` și `batuta-stamps`, sau tipărește unul ca text de partitură, ca să-l copiezi și să-l editezi. Sunt scrise ca să arate notația și s-o testeze, în maniera unei hore, a unei sârbe și a unor pași bătuți; sunt ilustrații, nu o consemnare a felului în care le dansează vreun sat sau vreun ansamblu.
+
+```
+$ osatura dance library
+hora-basic       8 event(s), 112 beats per minute
+sarba-basic      8 event(s), 150 beats per minute
+batuta-stamps    5 event(s), 132 beats per minute
+```
+
 ### `golden`
 
 **Sinopsis:**
@@ -3151,6 +3190,9 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `reach` | cea mai mică schimbare de chei de rotație care pune vârful unui os într-un punct la un cadru | [14](#14-asigurarea-calității) |
 | `signature` | învață cum cheiezi (distanță, viteză, pauze, ease, depășire, anticipare) din proiectele tale | [14](#14-asigurarea-calității) |
 | `signature check` | ce măsuri ale unui proiect ies din intervalul tău obișnuit | [14](#14-asigurarea-calității) |
+| `dance apply` | compilează o partitură de dans în chei de rotație ale picioarelor pe orice schelet lateral cu roluri de picior | [14](#14-asigurarea-calității) |
+| `dance staff` | partitura ca portativ de text, o coloană pe picior | [14](#14-asigurarea-calității) |
+| `dance library` | listează tiparele scurte de pași de exemplu sau tipărește unul ca text de partitură | [14](#14-asigurarea-calității) |
 | `soft-scale` | scalare proporțională a unei selecții | [7](#7-fizică-cloth-și-deformatoare) |
 | `sound` | piste de sunet ale proiectului: list, add, edit, remove, mix | [8](#8-audio-lip-sync-și-sunete) |
 | `speech-motion` | încuviințări și ridicări de sprâncene aditive, temporizate pe cuvintele aliniate | [8](#8-audio-lip-sync-și-sunete) |

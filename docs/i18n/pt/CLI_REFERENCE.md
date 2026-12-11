@@ -2544,6 +2544,45 @@ speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGH
 4 of 8 measure(s) outside your usual range
 ```
 
+### `dance apply`
+
+**Sinopse:** `osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]`
+
+Compila uma partitura de dança em chaves de rotação na coxa e na canela de cada perna e escreve o projeto. Uma partitura é um arquivo de texto, um evento por linha: `beat limb action [direction]`, por exemplo `1.5 right stamp forward`; as linhas `name` e `tempo` são opcionais e `#` inicia um comentário. Os membros são `left` e `right`, as ações `step`, `lift`, `stamp` e `close`, as direções `forward`, `back` e `place`. As pernas são achadas pelos papéis do esqueleto (`thigh.l`/`shin.l`, ou `thigh.near`/`shin.near` em vista lateral, onde a esquerda é a perna próxima); `--map` dá um mapa de papéis à mão. `--at` é o quadro inicial, `--tempo` substitui as batidas por minuto, e as chaves de perna existentes no intervalo são substituídas. A notação é inspirada na notação do movimento mas não é Labanotation, não a lê nem a escreve, e cobre só o trabalho de pés em vista lateral: sem giros, braços ou níveis. Cada erro nomeia a sua linha.
+
+```
+$ osatura dance apply person.json out.json hora-basic --tempo 100
+wrote out.json: 8 event(s) on 4 leg bone track(s)
+```
+
+### `dance staff`
+
+**Sinopse:** `osatura dance staff <score.txt|NAME>`
+
+Imprime uma partitura como pauta de texto: uma linha por meio tempo, uma coluna por perna, com `^` para um passo à frente, `v` para trás, `o` no lugar, `~` para um levantamento, `*` para uma batida e `=` para um fecho. `NAME` é um padrão de `dance library`. Verifica a partitura, então também serve de validador.
+
+```
+$ osatura dance staff sarba-basic
+sarba-basic, 150 beats per minute
+  beat | left     | right
+ -----+----------+---------
+    0 |          | ^ step
+...
+```
+
+### `dance library`
+
+**Sinopse:** `osatura dance library [NAME]`
+
+Lista os três padrões curtos de exemplo que acompanham o programa, `hora-basic`, `sarba-basic` e `batuta-stamps`, ou imprime um como texto de partitura para copiar e editar. Foram escritos para mostrar a notação e testá-la, à maneira de uma hora, de uma sârbă e de passos batidos; são ilustrações, não um registro de como qualquer aldeia ou conjunto os dança.
+
+```
+$ osatura dance library
+hora-basic       8 event(s), 112 beats per minute
+sarba-basic      8 event(s), 150 beats per minute
+batuta-stamps    5 event(s), 132 beats per minute
+```
+
 ### `golden`
 
 **Sinopse:**
@@ -3151,6 +3190,9 @@ Cada comando com um resumo de uma linha e a seção que o documenta. Os subcoman
 | `reach` | a menor mudança de chaves de rotação que leva a ponta de um osso a um ponto em um quadro | [14](#14-garantia-de-qualidade) |
 | `signature` | aprende como você coloca as chaves (espaçamento, velocidade, pausas, ease, ultrapassagem, antecipação) | [14](#14-garantia-de-qualidade) |
 | `signature check` | quais medidas de um projeto saem do seu intervalo habitual | [14](#14-garantia-de-qualidade) |
+| `dance apply` | compila uma partitura de dança em chaves de rotação das pernas em qualquer esqueleto lateral com papéis de perna | [14](#14-garantia-de-qualidade) |
+| `dance staff` | a partitura como pauta de texto, uma coluna por perna | [14](#14-garantia-de-qualidade) |
+| `dance library` | lista os padrões curtos de passos de exemplo, ou imprime um como texto de partitura | [14](#14-garantia-de-qualidade) |
 | `soft-scale` | escala proporcional de uma seleção | [7](#7-física-tecido-e-deformadores) |
 | `sound` | trilhas de som do projeto: list, add, edit, remove, mix | [8](#8-áudio-lip-sync-e-sons) |
 | `speech-motion` | acenos e levantamentos de sobrancelha aditivos temporizados nas palavras alinhadas | [8](#8-áudio-lip-sync-e-sons) |
