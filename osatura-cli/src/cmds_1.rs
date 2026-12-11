@@ -137,8 +137,167 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
                 "" => return Err(format!("'{out}' has no file extension; the extension picks the format (use .gif .html .htm .json .lottie .mp4 .apng .webm .png .glb)")),
                 other => return Err(format!("unknown export format '.{other}' (use .gif .html .htm .json .lottie .mp4 .apng .webm .png .glb)")),
             }
+            if a.flags.iter().any(|f| f == "--embed-source") {
+                use osatura_core::carry::{self, Kind};
+                let kind = match ext.as_str() {
+                    "gif" => Kind::Gif,
+                    "apng" => Kind::Apng,
+                    "png" => Kind::Sheet(num(a, "--columns", 0.0)? as u32),
+                    "html" | "htm" => Kind::Html,
+                    other => return Err(format!("--embed-source works with .gif .apng .png .html .htm exports, not '.{other}' ({out} was written without a source)")),
+                };
+                if shutter.is_some() {
+                    return Err(format!("--embed-source cannot be combined with --shutter: the carried block does not record the shutter, so the file could not be verified ({out} was written without a source)"));
+                }
+                let image = if matches!(kind, Kind::Sheet(_)) { Path::new(out).file_name().and_then(|n| n.to_str()).unwrap_or("sheet.png").to_string() } else { String::new() };
+                let scale = if kind == Kind::Html { 1.0 } else { a.scale };
+                let plain = fs::read(out).map_err(|e| format!("cannot read back {out}: {e}"))?;
+                let source = e.project.to_json_pretty();
+                fwrite(out, carry::embed(&plain, kind, scale, &image, &source)?).map_err(|e| e.to_string())?;
+                println!("embedded the project source ({} bytes of JSON; anyone with this file can read the whole project)", source.len());
+            }
             println!("wrote {out}");
             Ok(())
+        }
+        ["extract-source", file, out] => {
+            let c = osatura_core::carry::extract(&fs::read(file).map_err(|e| format!("cannot read {file}: {e}"))?)?;
+            validate_project_text(&c.source)?;
+            fwrite(out, &c.source).map_err(|e| e.to_string())?;
+            println!("wrote {out} (project carried by {file}; written by engine {}, sha256 {})", c.engine, c.sha256);
+            Ok(())
+        }
+        ["verify-export", file] => {
+            let v = osatura_core::carry::verify(&fs::read(file).map_err(|e| format!("cannot read {file}: {e}"))?)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::json!({"identical": v.identical, "same_engine": v.same_engine, "engine": v.engine, "this_engine": osatura_core::carry::engine_version(), "sha256": v.sha256, "file_bytes": v.file_bytes, "rendered_bytes": v.rendered_bytes, "first_difference": v.first_difference}));
+            } else {
+                println!("source sha256 {}\nwritten by engine {} (this is {})", v.sha256, v.engine, osatura_core::carry::engine_version());
+            }
+            if v.identical {
+                println!("identical: rendering the carried source again gives this file byte for byte");
+                Ok(())
+            } else {
+                let why = if v.same_engine { "the file was changed after export, was not rendered from its carried source, or this machine renders differently (docs/LIMITATIONS.md L-26)" } else { "it was written by a different engine version, which may render differently" };
+                Err(format!("{file} differs from a new render of its carried source (first difference at byte {}, {} vs {} bytes); {why}", v.first_difference.unwrap_or(0), v.file_bytes, v.rendered_bytes))
+            }
+        }
+        ["sonify", path, out] => {
+            use osatura_core::sonify;
+            guard_out(path, out)?;
+            let e = load(path)?;
+            let o = sonify::SonifyOptions {
+                bones: a.opts.get("--voices").map(|b| b.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect()).unwrap_or_default(),
+                speed: num(a, "--speed", 1.0)?,
+                ticks: !a.flags.iter().any(|f| f == "--no-ticks"),
+                ..Default::default()
+            };
+            let s = sonify::sonify(&e, &o)?;
+            osatura_core::soundtrack::write_samples(Path::new(out), 2, s.rate, &s.samples)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::json!({"seconds": s.seconds, "rate": s.rate, "voices": s.voices, "stumbles": s.stumbles}));
+            } else {
+                println!("wrote {out} ({:.2} s, stereo, {} Hz)", s.seconds, s.rate);
+                for v in &s.voices {
+                    println!("  voice {:<16} note {:>6.1} Hz   travels {:>8.1} px   fastest {:>6.2} px/frame   {} key tick(s)", v.bone, v.base_hz, v.travel, v.peak_speed, v.key_frames.len());
+                }
+                if s.stumbles.is_empty() {
+                    println!("no abrupt change of speed");
+                }
+                for x in &s.stumbles {
+                    println!("  stumble: '{}' at frame {}: {:.2} -> {:.2} px/frame", x.bone, x.frame, x.before, x.after);
+                }
+            }
+            Ok(())
+        }
+        ["adaptive-player", path, out] => {
+            use osatura_core::adaptive;
+            guard_out(path, out)?;
+            if !out.ends_with(".html") {
+                return Err("the output must be an .html file".into());
+            }
+            let e = load(path)?;
+            let o = adaptive::AdaptiveOptions { calm_factor: num(a, "--calm-factor", 0.25)?, light_tolerance_px: num(a, "--light-px", 1.0)? as f64 };
+            let (html, r) = adaptive::adaptive_player(&e, &o)?;
+            fwrite(out, html)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?);
+            } else {
+                println!("wrote {out} ({} bytes, {} frame(s), {} stored once)", r.html_bytes, r.frames, r.unique_frames);
+                println!("  full {} B, calm {} B{}, light {} B{}", r.full_bytes, r.calm_bytes, if r.calm_differs { "" } else { " (same as full)" }, r.light_bytes, if r.light_differs { "" } else { " (same as full)" });
+                if !r.light_note.is_empty() {
+                    println!("  {}", r.light_note);
+                }
+            }
+            Ok(())
+        }
+        ["describe", path, out] => {
+            use osatura_core::describe;
+            guard_out(path, out)?;
+            let e = load(path)?;
+            let o = describe::DescribeOptions { min_seconds: num(a, "--min-seconds", describe::DescribeOptions::default().min_seconds)?, ..Default::default() };
+            let d = describe::describe(&e, &o)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                fwrite(out, serde_json::to_string_pretty(&d).map_err(|e| e.to_string())?)?;
+            } else {
+                fwrite(out, describe::to_webvtt(&d))?;
+            }
+            println!("wrote {out} ({} cue(s))", d.cues.len());
+            println!("{}", d.summary);
+            Ok(())
+        }
+        ["tactile", path, out] => {
+            use osatura_core::describe;
+            guard_out(path, out)?;
+            if !out.ends_with(".svg") {
+                return Err("the output must be an .svg file".into());
+            }
+            let e = load(path)?;
+            let d = describe::TactileOptions::default();
+            let o = describe::TactileOptions { width_mm: num(a, "--width-mm", d.width_mm)?, line_mm: num(a, "--line-mm", d.line_mm)?, min_mm: num(a, "--min-mm", d.min_mm)? };
+            let (svg, r) = describe::tactile_svg(&e, num(a, "--frame", 0.0)?, &o)?;
+            fwrite(out, svg)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?);
+            } else {
+                println!("wrote {out} ({:.0} x {:.0} mm, {} outline(s), {} left out as too small to feel)", r.width_mm, r.height_mm, r.outlines, r.skipped_small);
+            }
+            Ok(())
+        }
+        ["rig-stress", path] => {
+            use osatura_core::rigstress;
+            let p = load_project(path)?;
+            let samples = num(a, "--samples", 64.0)?;
+            if !(samples.is_finite() && samples >= 0.0 && samples.fract() == 0.0) {
+                return Err(format!("--samples must be a whole number of poses, 0 or more, got {samples}"));
+            }
+            let o = rigstress::StressOptions { samples: samples as usize, seed: num(a, "--seed", 1.0)? as u64, default_range: num(a, "--range", 60.0)?, keep: num(a, "--top", 5.0)?.max(1.0) as usize };
+            let r = rigstress::stress(&p, &o)?;
+            if let Some(out) = a.opts.get("--out") {
+                guard_out(path, out)?;
+                let q = rigstress::worst_poses_project(&p, &r);
+                compile(q.clone(), path)?;
+                write_json(&q, out)?;
+            }
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?);
+            } else {
+                println!("{} pose(s) tested on {} mesh(es) and {} skinned path layer(s), forward kinematics only", r.poses_tested, r.meshes, r.paths);
+                println!("inversions   worst {} in one pose, {} pose(s) with any", r.worst_inverted, r.poses_with_inversions);
+                println!("stretch      largest x{:.2}, smallest x{:.2} (against the rest pose)", r.worst_max_stretch, r.worst_min_stretch);
+                for (i, w) in r.worst.iter().enumerate() {
+                    println!("  {}. {:<18} {} inverted, stretch x{:.2}..x{:.2}", i + 1, w.label, w.inverted, w.min_stretch, w.max_stretch);
+                    for l in w.layers.iter().take(3) {
+                        println!("       {} '{}': {} inverted, x{:.2}..x{:.2}", l.kind, l.layer, l.inverted, l.min_stretch, l.max_stretch);
+                    }
+                }
+                if let Some(out) = a.opts.get("--out") {
+                    println!("wrote {out} (frame 0 = rest pose, frames 1..{} = the worst poses)", r.worst.len());
+                }
+            }
+            match a.opts.get("--max-inverted") {
+                Some(_) if r.worst_inverted as f32 > num(a, "--max-inverted", 0.0)? => Err(format!("{} inversion(s) in the worst pose, over --max-inverted", r.worst_inverted)),
+                _ => Ok(()),
+            }
         }
         ["lipsync", path, wav, layer, out] => {
             let mut p = load_project(path)?;

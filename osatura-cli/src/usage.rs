@@ -21,8 +21,8 @@ USAGE:
                     --proxy N: scrub proxy (N = 1..4): .png = bitmap at 1/2^N resolution, .svg = simplified vectors; both drop fine strokes, gradients, blends
                     --shutter DEG: motion blur (.png only): average --samples N (default 8) renders over DEG/360 of the frame time, starting --shutter-phase SEC (default 0) after the frame time
   osatura frames   <project.json> <out_dir> [--png] [--bones] [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-  osatura export   <project.json> <out.gif> [--scale N] [--report r.json] [--shutter DEG] [--samples N] [--shutter-phase SEC]   looping GIF; limits are warned on stderr and listed in --report
-  osatura export   <project.json> <out.html|out.htm>   one self-contained HTML player (no options)
+  osatura export   <project.json> <out.gif> [--scale N] [--report r.json] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]   looping GIF; limits are warned on stderr and listed in --report
+  osatura export   <project.json> <out.html|out.htm> [--embed-source]   one self-contained HTML player
   osatura export   <project.json> <out.json|out.lottie> [--report r.json]   .json = Lottie, .lottie = dotLottie; limits are warned on stderr and listed in --report
   osatura export   <project.json> <out.mp4> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]   H.264, needs ffmpeg on PATH
   osatura lipsync  <project.json> <audio.wav> <switch_layer> <out.json> [--map 0,1,2,3,4]   default map follows the switch's child count; shapes rest,small,open,round,wide: 1 child all, 2 closed+open, 3 closed+open+round/wide, 4 closed+small+open+round/wide, 5+ in that order
@@ -46,15 +46,17 @@ USAGE:
   osatura vcs      merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] [--repo DIR]
   osatura vcs      cherry-pick|revert REV [--author A] [--repo DIR]
   osatura vcs      resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]   exactly one of the three
+  osatura vcs      bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]   first commit after which a frame looks different
+  osatura vcs      lesson <out.html> [REV] [--frame N] [--scale N] [--repo DIR]   the history as a step-by-step lesson page
   osatura vcs      fsck|gc [--repo DIR]
   osatura ui       commands|shortcuts [--ui-config F] [--json]    studio command registry / effective shortcuts and conflicts
   osatura ui       layout presets|show <name>|validate <file.json>   dock layout presets (animate, rig, compact, live)
   osatura ui       search <query...> [--ui-config F]              fuzzy command search as the palette ranks it
 
 OPEN FORMATS (open specifications; no H.264/H.265 unless you ask for .mp4; codec patent status is not assessed, see docs/PATENT_NOTES.md)
-  osatura export   <project.json> <out.apng> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]   animated PNG
+  osatura export   <project.json> <out.apng> [--scale N] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]   animated PNG
   osatura export   <project.json> <out.webm> [--scale N] [--codec vp9|av1] [--shutter DEG] [--samples N] [--shutter-phase SEC]   VP9 with alpha (--codec av1 for AV1) via ffmpeg
-  osatura export   <project.json> <out.png> [--scale N] [--columns N]   sprite sheet + <out>.atlas.json (layout; never <out>.json)
+  osatura export   <project.json> <out.png> [--scale N] [--columns N] [--embed-source]   sprite sheet + <out>.atlas.json (layout; never <out>.json)
   osatura export   <project.json> <out.glb> [--report r.json] [--layer-anim]   glTF 2.0 (bones, animation, skinned fills/strokes, gradients, masks, images, morph targets); --layer-anim also animates the position, rotation and scale of rigid shape layers
   osatura export-oca <project.json> <out_dir> [--layers]   Open Cel Animation folder
   osatura import-ora <file.ora> <out.json> [--fps N] [--frames N]   OpenRaster -> project
@@ -63,6 +65,24 @@ OPEN FORMATS (open specifications; no H.264/H.265 unless you ask for .mp4; codec
 SAFETY
   osatura safety   <project.json> [--scale N]         flash / red-flash / camera-motion report (WCAG 2.3.1 approximation)
   osatura reduced-motion <project.json> <out.json> [--factor 0.25]   calmer copy (camera + wobble scaled)
+  osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]   hear the motion of bone tips; lists abrupt changes of speed
+  osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]   the smallest change of rotation keys that puts the tip of a bone at a point at one frame
+  osatura signature learn <out.json> <project.json>...   learn how you key (spacing, speed, holds, easing, overshoot, anticipation) from your own projects
+  osatura signature check <project.json> <signature.json> [--json]   which measures of a project fall outside your usual range
+  osatura dance library [NAME]   list the short example step patterns, or print one as score text
+  osatura dance staff <score.txt|NAME>   the score as a text staff, one column per leg
+  osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]   compile a dance score to leg rotation keys on any side-view rig with leg roles
+  osatura crowd sim <crowd.json> <log.json> [--seconds N] [--seed N] [--abusive]   a made-up performance for a crowd file; --abusive adds a flooder, a trespasser and out-of-range values
+  osatura crowd bake <project.json> <out.json> <crowd.json> <log.json> [--tolerance N] [--json]   merge a log of many people driving named controls into keys
+  osatura roles <project.json> [--json]   the anatomical role of each bone, guessed from its name (head, thigh.l, spine.0 ...)
+  osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]   store bone rotations of a frame range in a motion pack, keyed by role
+  osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]   play a motion pack take on any rig that has the roles
+  osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]   one web page that picks full, calm or light motion for each viewer
+  osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]   write what happens as timed text (WebVTT, or JSON with --json)
+  osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]   one frame as a raised-line drawing for swell paper
+  osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]   pose the rig through its joint ranges and measure the skin
+  osatura extract-source <export.gif|.png|.apng|.html> <out.json>   the project an export carries (written by: export --embed-source)
+  osatura verify-export <export.gif|.png|.apng> [--json]   render the carried source again and compare the bytes
 
 INSPECT / QUALITY
   osatura stats    <project.json>                     counts of bones, layers, channels, keys (always printed as JSON)

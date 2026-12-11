@@ -171,7 +171,17 @@ pub mod midi;
 pub mod noise;
 #[doc(hidden)]
 pub mod open_formats;
+pub mod adaptive;
+pub mod carry;
+pub mod crowd;
+pub mod dance;
+pub mod describe;
 pub mod psd;
+pub mod reach;
+pub mod signature;
+pub mod rigstress;
+pub mod roles;
+pub mod sonify;
 #[doc(hidden)]
 pub mod overlays;
 #[doc(hidden)]

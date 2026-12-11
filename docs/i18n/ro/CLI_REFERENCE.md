@@ -513,13 +513,13 @@ frame_0001.png
 
 **Sinopsis:**
 ```
-osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.html|out.htm>
+osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.html|out.htm> [--embed-source]
 osatura export <project.json> <out.json|out.lottie> [--report r.json]
 osatura export <project.json> <out.mp4> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.apng> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.apng> [--scale N] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
 osatura export <project.json> <out.webm> [--scale N] [--codec vp9|av1] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.png> [--scale N] [--columns N]
+osatura export <project.json> <out.png> [--scale N] [--columns N] [--embed-source]
 osatura export <project.json> <out.glb> [--report r.json] [--layer-anim]
 ```
 (o formă pentru fiecare format; extensia ieșirii, insensibilă la majuscule, alege forma. O opțiune pe care forma nu o listează este refuzată: `unknown option --scale for 'export .json' (applies to: export .gif, export .mp4, ...)`. Cu o extensie necunoscută sau lipsă se raportează în schimb eroarea de format.)
@@ -2333,6 +2333,8 @@ contract 2 violated at frame 6: tip of 'hand' moves 3.3 px/frame (limit 3)
 7 violation(s)                                                            [stderr, exit 1]
 ```
 
+Încă patru tipuri descriu ce verifică un animator din ochi: `planted {bone,from,to,tol,ground_dx}` (un vârf plantat nu alunecă; `ground_dx` este derularea solului în px pe cadru), `balance {support,body,margin,from,to}` (centrul de masă ponderat cu lungimile rămâne, pe x, deasupra vârfurilor de sprijin; o verificare statică grosieră pentru vederi laterale), `look_at {bone,target,max_deg,from,to}` (un os țintește vârful altuia) și `apart {a,b,min_distance,from,to}` (două oase își păstrează distanța). O încălcare a acestora numește primul cadru care cade și cadrul cel mai rău și tipărește o linie `suggestion:` cu schimbarea, în cifre, care ar înlătura eșecul la cadrul cel mai rău. Sugestia este calculată doar din eșec; este un punct de plecare, nu o reparație garantată.
+
 ### `coach`
 
 **Sinopsis:** `osatura coach <project.json>`
@@ -2364,6 +2366,246 @@ Scrie o copie mai calmă: mișcarea camerei și wobble-ul sunt scalate cu `--fac
 ```
 $ osatura reduced-motion small.json calm.json --factor 0.25
 wrote calm.json
+```
+
+### `extract-source`
+
+**Sinopsis:** `osatura extract-source <export.gif|.png|.apng|.html> <out.json>`
+
+Scrie proiectul pe care îl poartă un export. `export --embed-source` păstrează proiectul, comprimat, într-un export `.gif`, `.apng`, `.png` (foaie de sprite-uri) sau `.html`, într-un bloc pe care alte programe îl sar. Întregul proiect devine lizibil pentru oricine are fișierul, de aceea opțiunea nu este niciodată activă implicit; nu se poate combina cu `--shutter`, iar fișierele de imagine la care se referă proiectul nu sunt purtate.
+
+```
+$ osatura export demo.json walk.gif --scale 0.5 --embed-source
+embedded the project source (48213 bytes of JSON; anyone with this file can read the whole project)
+wrote walk.gif
+$ osatura extract-source walk.gif again.json
+wrote again.json (project carried by walk.gif; written by engine 0.1.0, sha256 5f0c...)
+```
+
+### `verify-export`
+
+**Sinopsis:** `osatura verify-export <export.gif|.png|.apng> [--json]`
+
+Redă din nou sursa purtată de un export, cu formatul și scara înregistrate, și compară rezultatul cu fișierul octet cu octet; starea de ieșire este 1 când diferă. Arată că fișierul poate fi reprodus din acea sursă de acest motor; nu este o semnătură și nu spune nimic despre cine a făcut fișierul. Exporturile HTML sunt refuzate. Comparația este exactă doar în măsura în care redarea este deterministă pe mașina care o rulează (LIMITATIONS L-26).
+
+```
+$ osatura verify-export walk.gif
+source sha256 5f0c...
+written by engine 0.1.0 (this is 0.1.0)
+identical: rendering the carried source again gives this file byte for byte
+$ osatura verify-export edited.gif
+edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
+### `sonify`
+
+**Sinopsis:** `osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]`
+
+Scrie mișcarea vârfurilor de oase ca sunet, câte o voce pe os: tăria urmează viteza vârfului (o pauză este liniște), înălțimea urcă până la o cvintă pe măsură ce vârful urcă pe scenă, panoramarea îl urmează de la stânga la dreapta, iar un clic scurt marchează fiecare cadru-cheie. Listează și cadrele în care viteza unui vârf sare de cel puțin trei ori, astfel încât rezultatul este utilizabil și fără a-l asculta. Fără `--voices` dă voce la cel mult cinci oase care parcurg cea mai mare distanță, câte unul pe membru. Maparea este o singură alegere fixă și nu a fost încercată cu animatori nevăzători sau cu vedere slabă.
+
+```
+$ osatura sonify person.json walk.wav
+wrote walk.wav (1.33 s, stereo, 44100 Hz)
+  voice hair2            note  220.0 Hz   travels    152.9 px   fastest   7.41 px/frame   17 key tick(s)
+  voice toes_far         note  246.9 Hz   travels    202.2 px   fastest  12.88 px/frame   17 key tick(s)
+  ...
+no abrupt change of speed
+```
+
+### `rig-stress`
+
+**Sinopsis:** `osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]`
+
+Un test de rezistență pentru piele: pozează oasele pe tot intervalul lor (`angle_limits`, sau `--range` grade în fiecare sens, implicit 60) și măsoară fiecare plasă de imagine și fiecare traseu cu ponderi față de poza de repaus. Încearcă fiecare os singur la ambele capete ale intervalului, apoi `--samples` poze aleatoare cu sămânță fixă (implicit 64), și raportează triunghiurile de plasă răsturnate, traseele închise întoarse pe dos și cea mai mare întindere și strângere. `--out` scrie un proiect ale cărui cadre sunt cele mai rele `--top` poze; `--max-inverted N` face ca starea de ieșire să fie 1 peste N inversiuni, pentru folosire în CI. Canalele, IK, constrângerile și arcurile sunt oprite în copia testată, iar eșantionarea aleatoare poate rata o combinație rea de articulații.
+
+```
+$ osatura rig-stress person.json --samples 32 --out worst.json
+116 pose(s) tested on 0 mesh(es) and 20 skinned path layer(s), forward kinematics only
+inversions   worst 0 in one pose, 0 pose(s) with any
+stretch      largest x1.64, smallest x0.19 (against the rest pose)
+  1. low:toes_far       0 inverted, stretch x0.19..x1.00
+       path 'shoe_far': 0 inverted, x0.19..x1.00
+  ...
+wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
+```
+
+### `adaptive-player`
+
+**Sinopsis:** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Scrie o singură pagină HTML de sine stătătoare care conține trei versiuni ale animației: completă, calmă (geamănul pentru mișcare redusă, cu mișcările camerei și tremurul scalate prin `--calm-factor`, implicit 0,25) și ușoară (mai puține puncte de traseu, toleranță `--light-px`, implicit 1). Cadrele identice în toate versiunile sunt stocate o singură dată. În modul automat pagina alege o versiune după ce raportează browserul: `prefers-reduced-motion`, economisirea datelor, bateria sub 20 % și propriul timp de desenare măsurat. Un meniu permite spectatorului să aleagă altă versiune, iar o linie de stare spune care rulează și de ce. Pragurile sunt estimări fixe și au fost verificate doar în Chromium fără interfață.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Sinopsis:** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Scrie ce se întâmplă în animație ca text cronometrat: un fișier WebVTT cu o replică pentru fiecare interval de mișcare (ce stă nemișcat, ce părți se leagănă, ce apare sau dispare, deplasări și zoom ale camerei), precedat de un rezumat de un paragraf, care este și tipărit. Intervalele mai scurte decât `--min-seconds` sunt unite. Cu `--json` fișierul conține în schimb rezumatul și replicile ca JSON. Textul este produs de reguli fixe, în engleză, și descrie mișcarea, nu sensul; este un punct de plecare pentru o audiodescriere, nu un înlocuitor.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Sinopsis:** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Scrie un cadru ca desen doar din contururi, în milimetri reali, pentru hârtie termosensibilă sau o imprimantă cu linii în relief: scena are lățimea `--width-mm` (implicit 180), liniile au grosimea `--line-mm` (implicit 1), iar formele a căror latură mai mare este sub `--min-mm` (implicit 6) sunt omise, pentru că nu ar putea fi simțite. Numărul formelor omise este tipărit. Umplerile, gradientele și efectele sunt eliminate; rămân doar contururile straturilor vizibile. Cât de lizibil este rezultatul la atingere depinde de imagine și nu a fost testat cu cititori nevăzători.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
+### `roles`
+
+**Sinopsis:** `osatura roles <project.json> [--json]`
+
+Tipărește rolul anatomic al fiecărui os, ghicit din nume cu clasificatorul folosit de importul mocap: `hips`, `spine.0`, `spine.1` (de la rădăcină în sus), `neck`, `head`, și `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` cu sufixul `.l` sau `.r` (vederi laterale: `.far` și `.near`). Când două oase se potrivesc unui rol, se păstrează cel mai puțin adânc, iar celelalte sunt listate. Degetele, părul, fața și accesoriile nu primesc rol. O ghicire greșită se corectează cu un fișier-hartă (`{"role": "bone"}`) dat lui `pack-record` și `pack-apply` ca `--map`.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Sinopsis:** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Stochează rotațiile cheie ale oaselor dintr-un interval de cadre ca take-ul `name` într-un pachet de mișcare, cu fiecare traseu numit după rol, nu după os. Un pachet este o bibliotecă obișnuită de take-uri, deci `take-list` îl citește. Se stochează doar rotația oaselor care au un rol; pozițiile, scalările, canalele de straturi și oasele fără rol nu, pentru că nu se transferă la un schelet de altă mărime, iar comanda le listează. Înregistrarea sub un nume existent înlocuiește acel take.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Sinopsis:** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Redă un take dintr-un pachet de mișcare pe un proiect: fiecare rol din take este căutat în harta de roluri a proiectului (ghicită din numele oaselor sau `--map`), iar cheile de rotație sunt lipite la cadrul `at`, de `--speed` ori mai repede, cu `--blend` cadre de fundal încrucișat în ce este deja animat. Rolurile pe care scheletul nu le are sunt listate și sărite; un schelet fără niciunul dintre roluri este refuzat. Rotațiile sunt diferențe față de poza de repaus a fiecărui schelet, deci cele două schelete trebuie să stea într-o poză asemănătoare; un mers înregistrat pe o persoană nu face un schelet cu patru picioare să meargă.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
+### `reach`
+
+**Sinopsis:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Editare prin arătare: pune vârful lui `bone` în punctul de scenă `(x, y)` la `frame`, schimbând cheile de rotație ale acelui os și ale părinților lui, în total `--through` oase (implicit 2, cel mult 8). O căutare prin cele mai mici pătrate amortizate măsoară efectul prin tot motorul, deci IK, constrângerile și resorturile acționează ca la randare, și preferă cea mai mică schimbare. Limitele de unghi sunt respectate. Un os fără chei de rotație primește un canal care ține 0 la primul și la ultimul cadru, astfel încât se schimbă doar vecinătatea lui `frame`. Când vârful nu poate ajunge la `--tolerance` (implicit 0,5), comanda iese cu 1, nu scrie nimic și spune cât de aproape a ajuns. O rotație condusă de o expresie, de zgomot sau de alt os este refuzată: schimbați sursa ei.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
+### `signature`
+
+**Sinopsis:** `osatura signature learn <out.json> <project.json>...`
+
+Învață cum cheiezi, din proiectele tale, și păstrează asta într-un fișier JSON simplu pe mașina ta. Măsoară rotațiile cheie ale oaselor: timpul dintre chei, viteza mișcărilor, cât de des o poză este ținută, cât de des cheile folosesc un ease, un bezier făcut de mână sau un pas, cât de des o mișcare depășește ținta și revine, și cât de des o mișcare mare începe cu o contra-mișcare mică. Sunt statistici, nu o rețea antrenată, deci spune exact ce a măsurat. Proiectele fără rotații cheie de oase sunt sărite, iar numărătoarea o spune. `signature check` (vezi mai jos) compară un proiect cu ea.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Sinopsis:** `osatura signature check <project.json> <signature.json> [--json]`
+
+Compară un proiect cu o semnătură făcută de `signature learn` și tipărește, pentru fiecare măsură, valoarea proiectului, valoarea și intervalul tău obișnuit și dacă este obișnuită, mai mică sau mai mare. Cu trei sau mai multe proiecte în spatele unei măsuri, intervalul este media plus sau minus două abateri standard (cel puțin 15 % din medie); cu mai puține este un 35 % fix în jurul mediei, pentru că o împrăștiere nu poate fi estimată din unul sau două proiecte. Raportează; nu schimbă proiectul, iar a fi în afara intervalului tău nu este o greșeală: o scenă de urmărire are voie să fie mai rapidă decât un cântec de leagăn.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
+### `dance apply`
+
+**Sinopsis:** `osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]`
+
+Compilează o partitură de dans în chei de rotație pe coapsa și pulpa fiecărui picior și scrie proiectul. O partitură este un fișier text, un eveniment pe linie: `beat limb action [direction]`, de exemplu `1.5 right stamp forward`; liniile `name` și `tempo` sunt opționale, iar `#` începe un comentariu. Membrele sunt `left` și `right`, acțiunile `step`, `lift`, `stamp` și `close`, direcțiile `forward`, `back` și `place`. Picioarele sunt găsite prin rolurile scheletului (`thigh.l`/`shin.l`, sau `thigh.near`/`shin.near` pentru o vedere laterală, unde stânga este piciorul apropiat); `--map` dă o hartă de roluri manual. `--at` este cadrul de start, `--tempo` înlocuiește bătăile pe minut, iar cheile existente ale picioarelor din interval sunt înlocuite. Notația este inspirată de notația mișcării, dar nu este Labanotation, nu o citește și nu o scrie, și acoperă doar lucrul picioarelor în vedere laterală: fără întoarceri, brațe sau niveluri. Fiecare eroare numește linia ei.
+
+```
+$ osatura dance apply person.json out.json hora-basic --tempo 100
+wrote out.json: 8 event(s) on 4 leg bone track(s)
+```
+
+### `dance staff`
+
+**Sinopsis:** `osatura dance staff <score.txt|NAME>`
+
+Tipărește o partitură ca portativ de text: un rând pe jumătate de timp, o coloană pe picior, cu `^` pentru pas înainte, `v` înapoi, `o` pe loc, `~` pentru ridicare, `*` pentru bătaie și `=` pentru apropiere. `NAME` este un tipar din `dance library`. Verifică partitura, deci servește și ca validator.
+
+```
+$ osatura dance staff sarba-basic
+sarba-basic, 150 beats per minute
+  beat | left     | right
+ -----+----------+---------
+    0 |          | ^ step
+...
+```
+
+### `dance library`
+
+**Sinopsis:** `osatura dance library [NAME]`
+
+Listează cele trei tipare scurte de exemplu livrate cu programul, `hora-basic`, `sarba-basic` și `batuta-stamps`, sau tipărește unul ca text de partitură, ca să-l copiezi și să-l editezi. Sunt scrise ca să arate notația și s-o testeze, în maniera unei hore, a unei sârbe și a unor pași bătuți; sunt ilustrații, nu o consemnare a felului în care le dansează vreun sat sau vreun ansamblu.
+
+```
+$ osatura dance library
+hora-basic       8 event(s), 112 beats per minute
+sarba-basic      8 event(s), 150 beats per minute
+batuta-stamps    5 event(s), 132 beats per minute
+```
+
+### `crowd bake`
+
+**Sinopsis:** `osatura crowd bake <project.json> <out.json> <crowd.json> <log.json> [--tolerance N] [--json]`
+
+Marionetă colectivă, offline: mai mulți oameni conduc fiecare câte un control numit al unui personaj. Fișierul de mulțime listează controalele (`slots`: un nume, o țintă, o proprietate și un interval de ieșire), cine stă la care (`seats`, un loc pe persoană), cum se combină mai mulți oameni pe același control (`aggregate`: `mean` sau `median`, care rezistă unei persoane care împinge spre extrem), numărul maxim de intrări pe secundă al unei persoane (`max_rate`, implicit 30) și fereastra de îmbinare (`window`, implicit 1/24 s). Jurnalul este un tablou JSON de `{who, slot, value, time}`. Intrările de la oameni fără loc, către un slot care nu este al lor, cu o valoare în afara 0..1 sau nefinită, ori peste rată sunt aruncate și numărate, niciodată coapte. Performanța îmbinată este coaptă în chei de către copiatorul de intrare live, deci blocările sunt respectate și nu se scrie nimic la eroare. Comanda nu deschide nicio conexiune de rețea: un releu live ar avea nevoie de propria revizuire a autentificării și a tratării abuzurilor, iar orice jurnal pe care îl înregistrează poate fi redat aici.
+
+```
+$ osatura crowd bake person.json out.json crowd.json log.json
+48 of 1272 entries accepted; dropped: 1200 unknown person, 12 wrong slot, 12 bad value, 0 over the rate
+  arm              36 entries
+  head             12 entries
+baked 2 channel(s), 56 key(s); wrote out.json
+```
+
+### `crowd sim`
+
+**Sinopsis:** `osatura crowd sim <crowd.json> <log.json> [--seconds N] [--seed N] [--abusive]`
+
+Scrie o performanță inventată pentru un fișier de mulțime, ca să-l încerci înainte să se conecteze cineva: fiecare persoană așezată rătăcește pe propriul control cu 10 intrări pe secundă timp de `--seconds` (implicit 10, cel mult 600), la fel pentru același `--seed`. Cu `--abusive` adaugă ce ar trimite o mulțime ostilă: un expeditor necunoscut care inundă cu o mie de intrări pe secundă, o persoană așezată care scrie pe controlul altcuiva și valori departe de 0..1. `crowd bake` aruncă toate acestea și le numără, deci rezultatul este același ca fără `--abusive`.
+
+```
+$ osatura crowd sim crowd.json log.json --seconds 10 --abusive
+wrote log.json (10600 entries)
 ```
 
 ### `golden`
@@ -2497,8 +2739,14 @@ osatura vcs checkout REV [--force] [--repo DIR]
 osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] [--repo DIR]
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
+osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
+osatura vcs lesson <out.html> [REV] [--frame N] [--scale N] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+`vcs lesson` scrie istoricul până la `REV` (implicit `HEAD`) ca o singură pagină HTML de sine stătătoare: fiecare commit de pe linia primului părinte este un pas, mesajul lui este instrucțiunea, schimbările semantice sunt răspunsul pe care cititorul îl dezvăluie, iar un cadru redat arată ținta. Fiecare pas oferă și fișierul de proiect, cât timp toate împreună rămân sub 2 MB. Pagina nu poate verifica încercarea cititorului și este la fel de clară ca mesajele de commit.
+
+`vcs bisect` redă un cadru la commit-urile dintre `GOOD` și `BAD` (implicit `HEAD`) și numește primul commit de pe linia primului părinte a cărui imagine diferă de cea de la `GOOD`. Un pixel diferă peste `--threshold` (CIEDE2000, implicit 2); un commit contează ca schimbat de la `--min-pixels` pixeli diferiți (implicit 1); `--region` limitează comparația. Este o căutare binară, deci presupune că imaginea nu s-a schimbat și apoi a revenit; când un commit nu poate fi redat, testează fiecare commit în ordine și spune acest lucru.
 Opțiunile depind de subcomandă: `--json` doar la `log`, `status`, `diff` și `show`; `--force` doar la `checkout`; `--ours`, `--theirs`, `--value` (exact una) doar la `resolve`.
 
 Un mic istoric adresat prin conținut pentru **un singur fișier de proiect**, cu **îmbinare semantică**: modificările sunt comparate ca
@@ -2878,6 +3126,7 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `export` | exportă GIF, APNG, WebM/MP4, foaie PNG, HTML, Lottie, .lottie, glTF/GLB, ... | [4](#4-randare-și-export) |
 | `export-fit` | cel mai bun export de calitate care încape într-un buget de octeți | [13](#13-nivel-de-detaliu-rapoarte-de-dimensiune-și-export-fit) |
 | `export-oca` | scrie un folder Open Cel Animation | [4](#4-randare-și-export) |
+| `extract-source` | scrie proiectul purtat de un export | [14](#14-asigurarea-calității) |
 | `eye-clip` | maschează straturile de iris/pupilă după forma ochiului | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
 | `face-bake` | repere -> chei | [10](#10-intrare-live-midi-urmărirea-feței-și-motion-capture) |
 | `face-calibrate` | calibrarea feței neutre | [10](#10-intrare-live-midi-urmărirea-feței-și-motion-capture) |
@@ -2945,6 +3194,7 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `render-hdr` | randare în virgulă mobilă în OpenEXR sau PNG pe 16 biți | [4](#4-randare-și-export) |
 | `reparent` | schimbă părintele unui os păstrând poza de repaus | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
 | `retarget` | copiază animația între rig-uri pe perechi de lanțuri | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
+| `rig-stress` | pozează un rig pe intervalele articulațiilor și măsoară cum rezistă pielea | [14](#14-asigurarea-calității) |
 | `safety` | raport despre flash-uri / flash-uri roșii / mișcarea camerei | [14](#14-asigurarea-calității) |
 | `script` | rulează un script Rhai în sandbox care editează proiectul | [6](#6-animație-chei-timeline-și-generatoare) |
 | `scroll` | regiuni de derulare: add, list, remove, eval | [11](#11-mașini-de-stări-legări-de-date-containere-și-regiuni-de-derulare) |
@@ -2955,6 +3205,21 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `skin-diffuse` | greutăți de skin prin difuzie termică | [7](#7-fizică-cloth-și-deformatoare) |
 | `slider` | creează un os controler care amestecă poze stocate | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
 | `snapshot` | istoric numerotat de revizii al unui proiect într-un folder (save, list, restore) | [3](#3-crearea-și-inspecția-proiectelor) |
+| `sonify` | ascultă mișcarea vârfurilor de oase; listează schimbările bruște de viteză | [14](#14-asigurarea-calității) |
+| `adaptive-player` | o pagină web care alege mișcarea completă, calmă sau ușoară pentru fiecare spectator | [14](#14-asigurarea-calității) |
+| `describe` | scrie ce se întâmplă ca text cronometrat (WebVTT sau JSON cu --json) | [14](#14-asigurarea-calității) |
+| `tactile` | un cadru ca desen cu linii în relief pentru hârtie termosensibilă | [14](#14-asigurarea-calității) |
+| `roles` | un rol pe os, ghicit din nume | [14](#14-asigurarea-calității) |
+| `pack-record` | stochează rotațiile oaselor dintr-un interval de cadre într-un pachet de mișcare, după rol | [14](#14-asigurarea-calității) |
+| `pack-apply` | redă un take dintr-un pachet de mișcare pe orice schelet care are rolurile | [14](#14-asigurarea-calității) |
+| `reach` | cea mai mică schimbare de chei de rotație care pune vârful unui os într-un punct la un cadru | [14](#14-asigurarea-calității) |
+| `signature` | învață cum cheiezi (distanță, viteză, pauze, ease, depășire, anticipare) din proiectele tale | [14](#14-asigurarea-calității) |
+| `signature check` | ce măsuri ale unui proiect ies din intervalul tău obișnuit | [14](#14-asigurarea-calității) |
+| `dance apply` | compilează o partitură de dans în chei de rotație ale picioarelor pe orice schelet lateral cu roluri de picior | [14](#14-asigurarea-calității) |
+| `dance staff` | partitura ca portativ de text, o coloană pe picior | [14](#14-asigurarea-calității) |
+| `dance library` | listează tiparele scurte de pași de exemplu sau tipărește unul ca text de partitură | [14](#14-asigurarea-calității) |
+| `crowd bake` | îmbină un jurnal cu mulți oameni care conduc controale numite în chei | [14](#14-asigurarea-calității) |
+| `crowd sim` | o performanță inventată pentru un fișier de mulțime; --abusive adaugă un inundator, un intrus și valori în afara intervalului | [14](#14-asigurarea-calității) |
 | `soft-scale` | scalare proporțională a unei selecții | [7](#7-fizică-cloth-și-deformatoare) |
 | `sound` | piste de sunet ale proiectului: list, add, edit, remove, mix | [8](#8-audio-lip-sync-și-sunete) |
 | `speech-motion` | încuviințări și ridicări de sprâncene aditive, temporizate pe cuvintele aliniate | [8](#8-audio-lip-sync-și-sunete) |
@@ -2975,6 +3240,7 @@ Fiecare comandă, cu un rezumat de o linie și secțiunea care o documentează. 
 | `ui` | registrul de comenzi, scurtăturile, layout-urile și căutarea studioului | [16](#16-studio-colaborare-serverul-agent-mcp-și-registrul-ui) |
 | `update-check` | întreabă GitHub dacă există o versiune mai nouă; proxy gratuit opțional | [13](#13-nivel-de-detaliu-rapoarte-de-dimensiune-și-export-fit) |
 | `vcs` | control al versiunilor cu îmbinare semantică pentru un singur fișier de proiect | [15](#15-controlul-versiunilor-vcs) |
+| `verify-export` | redă din nou sursa purtată de un export și compară octeții | [14](#14-asigurarea-calității) |
 | `view-swap` | comandă un strat switch dintr-o proprietate de os (funcție în trepte) | [5](#5-rigging-skin-uri-ik-și-ajutoare-de-layout) |
 | `walk` | generează un ciclu de mers | [6](#6-animație-chei-timeline-și-generatoare) |
 | `warp-pivot` | rotește/scalează/mută o selecție de puncte de control | [7](#7-fizică-cloth-și-deformatoare) |

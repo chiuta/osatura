@@ -513,13 +513,13 @@ frame_0001.png
 
 **Synopsis:**
 ```
-osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.html|out.htm>
+osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.html|out.htm> [--embed-source]
 osatura export <project.json> <out.json|out.lottie> [--report r.json]
 osatura export <project.json> <out.mp4> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.apng> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.apng> [--scale N] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
 osatura export <project.json> <out.webm> [--scale N] [--codec vp9|av1] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.png> [--scale N] [--columns N]
+osatura export <project.json> <out.png> [--scale N] [--columns N] [--embed-source]
 osatura export <project.json> <out.glb> [--report r.json] [--layer-anim]
 ```
 (one form per format; the output extension, case-insensitive, picks the form. An option that the form does not list is refused: `unknown option --scale for 'export .json' (applies to: export .gif, export .mp4, ...)`. With an unknown or missing extension the format error is reported instead.)
@@ -2349,6 +2349,8 @@ contract 2 violated at frame 6: tip of 'hand' moves 3.3 px/frame (limit 3)
 7 violation(s)                                                            [stderr, exit 1]
 ```
 
+Four more types describe what an animator checks by eye: `planted {bone,from,to,tol,ground_dx}` (a planted tip does not slide; `ground_dx` is the scroll of the ground in px per frame), `balance {support,body,margin,from,to}` (the length-weighted centre of mass stays over the support tips on x; a crude static check for side views), `look_at {bone,target,max_deg,from,to}` (a bone points at the tip of another) and `apart {a,b,min_distance,from,to}` (two bones keep their distance). A violation of these names the first failing frame and the worst frame, and prints a `suggestion:` line with the change, in numbers, that would remove the failure at the worst frame. The suggestion is computed from the failure alone; it is a starting point, not a guaranteed fix.
+
 ### `coach`
 
 **Synopsis:** `osatura coach <project.json>`
@@ -2380,6 +2382,246 @@ Writes a calmer copy: camera motion and wobble are scaled by `--factor` (default
 ```
 $ osatura reduced-motion small.json calm.json --factor 0.25
 wrote calm.json
+```
+
+### `extract-source`
+
+**Synopsis:** `osatura extract-source <export.gif|.png|.apng|.html> <out.json>`
+
+Writes the project that an export carries. `export --embed-source` stores the project, compressed, inside a `.gif`, `.apng`, sprite-sheet `.png` or `.html` export, in a block that other programs skip. The whole project becomes readable by anyone who has the file, so the option is never on by default; it cannot be combined with `--shutter`, and image files a project refers to are not carried.
+
+```
+$ osatura export demo.json walk.gif --scale 0.5 --embed-source
+embedded the project source (48213 bytes of JSON; anyone with this file can read the whole project)
+wrote walk.gif
+$ osatura extract-source walk.gif again.json
+wrote again.json (project carried by walk.gif; written by engine 0.1.0, sha256 5f0c...)
+```
+
+### `verify-export`
+
+**Synopsis:** `osatura verify-export <export.gif|.png|.apng> [--json]`
+
+Renders the carried source of an export again, with the recorded format and scale, and compares the result with the file byte for byte; exit status 1 when they differ. It shows that the file can be reproduced from that source by this engine; it is not a signature and says nothing about who made the file. HTML exports are refused. The comparison is exact only as far as rendering is deterministic on the machine that runs it (LIMITATIONS L-26).
+
+```
+$ osatura verify-export walk.gif
+source sha256 5f0c...
+written by engine 0.1.0 (this is 0.1.0)
+identical: rendering the carried source again gives this file byte for byte
+$ osatura verify-export edited.gif
+edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
+### `sonify`
+
+**Synopsis:** `osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]`
+
+Writes the motion of bone tips as sound, one voice per bone: loudness follows the tip's speed (a hold is silence), pitch rises up to a fifth as the tip moves up the stage, pan follows it from left to right, and a short tick marks each key frame. It also lists the frames where a tip's speed jumps by a factor of three or more, so the result is usable without hearing it. Without `--voices` it voices up to five bones that travel the furthest, one per limb. The mapping is one fixed choice and has not been tried with blind or low-vision animators.
+
+```
+$ osatura sonify person.json walk.wav
+wrote walk.wav (1.33 s, stereo, 44100 Hz)
+  voice hair2            note  220.0 Hz   travels    152.9 px   fastest   7.41 px/frame   17 key tick(s)
+  voice toes_far         note  246.9 Hz   travels    202.2 px   fastest  12.88 px/frame   17 key tick(s)
+  ...
+no abrupt change of speed
+```
+
+### `rig-stress`
+
+**Synopsis:** `osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]`
+
+A crash test for the skin: poses the bones through their ranges (`angle_limits`, or `--range` degrees each way, default 60) and measures every image mesh and skinned path against the rest pose. It tries each bone alone at both ends of its range, then `--samples` seeded random poses (default 64), and reports mesh triangles that flipped over, closed paths turned inside out, and the largest stretch and collapse. `--out` writes a project whose frames are the `--top` worst poses; `--max-inverted N` makes the exit status 1 above N inversions, for use in CI. Channels, IK, constraints and springs are switched off in the tested copy, and random sampling can miss a bad combination of joints.
+
+```
+$ osatura rig-stress person.json --samples 32 --out worst.json
+116 pose(s) tested on 0 mesh(es) and 20 skinned path layer(s), forward kinematics only
+inversions   worst 0 in one pose, 0 pose(s) with any
+stretch      largest x1.64, smallest x0.19 (against the rest pose)
+  1. low:toes_far       0 inverted, stretch x0.19..x1.00
+       path 'shoe_far': 0 inverted, x0.19..x1.00
+  ...
+wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
+```
+
+### `adaptive-player`
+
+**Synopsis:** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Writes one self-contained HTML page that holds three versions of the animation: full, calm (the reduced-motion twin, camera moves and wobble scaled by `--calm-factor`, default 0.25) and light (fewer path points, `--light-px` tolerance, default 1). Frames that are identical across versions are stored once. In automatic mode the page picks a version from what the browser reports: `prefers-reduced-motion`, data saving, battery under 20 %, and its own measured drawing time. A menu lets the viewer choose another version, and a status line says which one runs and why. The thresholds are fixed guesses and were checked only in headless Chromium.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Synopsis:** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Writes what happens in the animation as timed text: a WebVTT file with one cue per stretch of motion (what holds still, which parts swing, what appears or disappears, camera pans and zooms), preceded by a one-paragraph summary, which is also printed. Stretches shorter than `--min-seconds` are merged. With `--json` the file holds the summary and the cues as JSON instead. The text is produced by fixed rules in English and describes motion, not meaning; it is a starting point for an audio description, not a replacement for one.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Synopsis:** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Writes one frame as an outline-only drawing in real millimetres, for swell paper or a raised-line printer: the stage is `--width-mm` wide (default 180), lines are `--line-mm` thick (default 1) and shapes whose larger side is under `--min-mm` (default 6) are left out, because they could not be felt. The count of left-out shapes is printed. Fills, gradients and effects are dropped; only the outlines of visible layers remain. How readable the result is by touch depends on the picture and was not tested with blind readers.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
+### `roles`
+
+**Synopsis:** `osatura roles <project.json> [--json]`
+
+Prints the anatomical role of each bone, guessed from its name with the classifier the mocap importer uses: `hips`, `spine.0`, `spine.1` (from the root up), `neck`, `head`, and `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` with the suffix `.l` or `.r` (side views: `.far` and `.near`). When two bones fit one role the shallowest is kept and the others are listed. Fingers, hair, face and props get no role. A wrong guess is fixed with a map file (`{"role": "bone"}`) given to `pack-record` and `pack-apply` as `--map`.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Synopsis:** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Stores the keyed bone rotations of a frame range as the take `name` in a motion pack, with every track named by role instead of by bone. A pack is an ordinary take library, so `take-list` reads it. Only the rotation of bones that have a role is stored; positions, scales, layer channels and bones without a role are not, because they do not carry over to a rig of another size, and the command lists them. Recording under an existing name replaces that take.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Synopsis:** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Plays a take of a motion pack on a project: each role in the take is looked up in the project's role map (guessed from bone names, or `--map`), and the rotation keys are pasted at frame `at`, `--speed` times as fast, with `--blend` frames of cross-fade into what is already animated. Roles the rig does not have are listed and skipped; a rig with none of the roles is refused. The rotations are deltas from each rig's own rest pose, so the two rigs should stand in a similar pose; a walk recorded on a person does not make a four-legged rig walk.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
+### `reach`
+
+**Synopsis:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Edit by pointing: puts the tip of `bone` at the stage point `(x, y)` at `frame` by changing the rotation keys of that bone and of its parents, `--through` bones in all (default 2, at most 8). A damped least-squares search measures the effect through the whole engine, so IK, constraints and springs act as they would when rendering, and it prefers the smallest change. Angle limits are respected. A bone with no rotation keys gets a channel that holds 0 at the first and last frame, so only the neighbourhood of `frame` changes. When the tip cannot get within `--tolerance` (default 0.5) the command exits 1, writes nothing and says how close it came. A rotation driven by an expression, noise or another bone is refused: change its source instead.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
+### `signature`
+
+**Synopsis:** `osatura signature learn <out.json> <project.json>...`
+
+Learns how you key, from your own projects, and keeps it in a plain JSON file on your machine. It measures the keyed bone rotations: the time between keys, the speed of moves, how often a pose is held, how often keys use an ease, a hand-shaped bezier or a step, how often a move overshoots and settles back, and how often a big move starts with a small counter-move. It is statistics, not a trained network, so it states exactly what it measured. Projects without keyed bone rotations are skipped and the count says so. `signature check` (see below) compares a project with it.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Synopsis:** `osatura signature check <project.json> <signature.json> [--json]`
+
+Compares a project with a signature made by `signature learn` and prints, for each measure, the project's value, your usual value and range, and whether it is usual, lower or higher. With three or more projects behind a measure the range is the mean plus or minus two standard deviations (at least 15 % of the mean); with fewer it is a fixed 35 % around the mean, because a spread cannot be estimated from one or two projects. It reports; it does not change the project, and being outside your range is not a fault: a chase scene is allowed to be faster than a lullaby.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
+### `dance apply`
+
+**Synopsis:** `osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]`
+
+Compiles a dance score to rotation keys on the thigh and shin of each leg and writes the project. A score is a text file, one event per line: `beat limb action [direction]`, for example `1.5 right stamp forward`; `name` and `tempo` lines are optional and `#` starts a comment. Limbs are `left` and `right`, actions `step`, `lift`, `stamp` and `close`, directions `forward`, `back` and `place`. The legs are found through the rig's roles (`thigh.l`/`shin.l`, or `thigh.near`/`shin.near` for a side view, where left is the near leg); `--map` gives a role map by hand. `--at` is the start frame, `--tempo` overrides the beats per minute, and existing leg keys inside the span are replaced. The notation is inspired by movement notation but is not Labanotation, does not read or write it, and covers foot work in side view only: no turns, arms or levels. Every error names its line.
+
+```
+$ osatura dance apply person.json out.json hora-basic --tempo 100
+wrote out.json: 8 event(s) on 4 leg bone track(s)
+```
+
+### `dance staff`
+
+**Synopsis:** `osatura dance staff <score.txt|NAME>`
+
+Prints a score as a text staff: one row per half beat, one column per leg, with `^` for a step forward, `v` back, `o` in place, `~` for a lift, `*` for a stamp and `=` for a close. `NAME` is a pattern from `dance library`. It checks the score, so it also serves as a validator.
+
+```
+$ osatura dance staff sarba-basic
+sarba-basic, 150 beats per minute
+  beat | left     | right
+ -----+----------+---------
+    0 |          | ^ step
+...
+```
+
+### `dance library`
+
+**Synopsis:** `osatura dance library [NAME]`
+
+Lists the three short example patterns that ship with the program, `hora-basic`, `sarba-basic` and `batuta-stamps`, or prints one as score text to copy and edit. They are written to show the notation and to test it, in the manner of a hora, a sârbă and stamped steps; they are illustrations, not a record of how any village or ensemble dances them.
+
+```
+$ osatura dance library
+hora-basic       8 event(s), 112 beats per minute
+sarba-basic      8 event(s), 150 beats per minute
+batuta-stamps    5 event(s), 132 beats per minute
+```
+
+### `crowd bake`
+
+**Synopsis:** `osatura crowd bake <project.json> <out.json> <crowd.json> <log.json> [--tolerance N] [--json]`
+
+Collective puppetry, offline: many people each drive one named control of one character. The crowd file lists the controls (`slots`: a name, a target, a property and an output range), who sits at which one (`seats`, one seat per person), how several people on one control are combined (`aggregate`: `mean` or `median`, which resists one person pushing to an extreme), the most entries one person may send per second (`max_rate`, default 30) and the merge window (`window`, default 1/24 s). The log is a JSON array of `{who, slot, value, time}`. Entries from people without a seat, to a slot that is not theirs, with a value outside 0..1 or not finite, or beyond the rate are dropped and counted, never baked. The merged performance is baked into keys by the live-input baker, so locks are respected and nothing is written on an error. This command opens no network connection: a live relay would need its own review of authentication and abuse handling, and any log it records can be replayed here.
+
+```
+$ osatura crowd bake person.json out.json crowd.json log.json
+48 of 1272 entries accepted; dropped: 1200 unknown person, 12 wrong slot, 12 bad value, 0 over the rate
+  arm              36 entries
+  head             12 entries
+baked 2 channel(s), 56 key(s); wrote out.json
+```
+
+### `crowd sim`
+
+**Synopsis:** `osatura crowd sim <crowd.json> <log.json> [--seconds N] [--seed N] [--abusive]`
+
+Writes a made-up performance for a crowd file, to try it before anyone connects: every seated person wanders on their own control at 10 entries per second for `--seconds` (default 10, at most 600), the same for the same `--seed`. With `--abusive` it adds what a hostile crowd would send: an unknown sender flooding a thousand entries per second, a seated person writing to somebody else's control, and values far outside 0..1. `crowd bake` drops all of that and counts it, so the result is the same as without `--abusive`.
+
+```
+$ osatura crowd sim crowd.json log.json --seconds 10 --abusive
+wrote log.json (10600 entries)
 ```
 
 ### `golden`
@@ -2513,8 +2755,14 @@ osatura vcs checkout REV [--force] [--repo DIR]
 osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] [--repo DIR]
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
+osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
+osatura vcs lesson <out.html> [REV] [--frame N] [--scale N] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+`vcs lesson` writes the history up to `REV` (default `HEAD`) as one self-contained HTML page: each commit on the first-parent line is a step, its message is the instruction, its semantic changes are the answer the reader reveals, and a rendered frame shows the goal. Each step also offers its project file while all of them together stay under 2 MB. The page cannot check the reader's attempt, and it is only as clear as the commit messages.
+
+`vcs bisect` renders one frame at commits between `GOOD` and `BAD` (default `HEAD`) and names the first commit on the first-parent line whose picture differs from the one at `GOOD`. A pixel differs above `--threshold` (CIEDE2000, default 2); a commit counts as changed from `--min-pixels` differing pixels (default 1); `--region` limits the comparison. It is a binary search, so it assumes the frame did not change and change back; when a commit cannot be rendered it tests every commit in order and says so.
 Options are per sub-command: `--json` only on `log`, `status`, `diff` and `show`; `--force` only on `checkout`; `--ours`, `--theirs`, `--value` (exactly one) only on `resolve`.
 
 A small content-addressed history for **one project file** with a **semantic merge**: changes are compared as
@@ -2894,6 +3142,7 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `export` | export GIF, APNG, WebM/MP4, PNG sheet, HTML, Lottie, .lottie, glTF/GLB, ... | [4](#4-rendering-and-export) |
 | `export-fit` | best-quality export that fits a byte budget | [13](#13-level-of-detail-size-reports-and-export-fit) |
 | `export-oca` | write an Open Cel Animation folder | [4](#4-rendering-and-export) |
+| `extract-source` | write the project an export carries | [14](#14-quality-assurance) |
 | `eye-clip` | mask iris/pupil layers by the eye shape | [5](#5-rigging-skins-ik-and-layout-helpers) |
 | `face-bake` | landmarks -> keys | [10](#10-live-input-midi-face-tracking-and-motion-capture) |
 | `face-calibrate` | neutral-face calibration | [10](#10-live-input-midi-face-tracking-and-motion-capture) |
@@ -2961,6 +3210,7 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `render-hdr` | float render to OpenEXR or 16-bit PNG | [4](#4-rendering-and-export) |
 | `reparent` | change a bone's parent keeping the rest pose | [5](#5-rigging-skins-ik-and-layout-helpers) |
 | `retarget` | copy animation between rigs by chain pairs | [5](#5-rigging-skins-ik-and-layout-helpers) |
+| `rig-stress` | pose a rig through its joint ranges and measure how the skin holds | [14](#14-quality-assurance) |
 | `safety` | flash / red-flash / camera-motion report | [14](#14-quality-assurance) |
 | `script` | run a sandboxed Rhai script that edits the project | [6](#6-animation-keys-timeline-and-generators) |
 | `scroll` | scroll regions: add, list, remove, eval | [11](#11-state-machines-data-bindings-containers-and-scroll-regions) |
@@ -2971,6 +3221,21 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `skin-diffuse` | heat-diffusion skin weights | [7](#7-physics-cloth-and-deformers) |
 | `slider` | create a controller bone that blends stored poses | [5](#5-rigging-skins-ik-and-layout-helpers) |
 | `snapshot` | numbered revision history of a project in a folder (save, list, restore) | [3](#3-project-creation-and-inspection) |
+| `sonify` | hear the motion of bone tips; list abrupt changes of speed | [14](#14-quality-assurance) |
+| `adaptive-player` | one web page that picks full, calm or light motion for each viewer | [14](#14-quality-assurance) |
+| `describe` | write what happens as timed text (WebVTT, or JSON with --json) | [14](#14-quality-assurance) |
+| `tactile` | one frame as a raised-line drawing for swell paper | [14](#14-quality-assurance) |
+| `roles` | one role per bone, guessed from names | [14](#14-quality-assurance) |
+| `pack-record` | store bone rotations of a frame range in a motion pack, keyed by role | [14](#14-quality-assurance) |
+| `pack-apply` | play a motion pack take on any rig that has the roles | [14](#14-quality-assurance) |
+| `reach` | the smallest change of rotation keys that puts the tip of a bone at a point at one frame | [14](#14-quality-assurance) |
+| `signature` | learn how you key (spacing, speed, holds, easing, overshoot, anticipation) from your own projects | [14](#14-quality-assurance) |
+| `signature check` | which measures of a project fall outside your usual range | [14](#14-quality-assurance) |
+| `dance apply` | compile a dance score to leg rotation keys on any side-view rig with leg roles | [14](#14-quality-assurance) |
+| `dance staff` | the score as a text staff, one column per leg | [14](#14-quality-assurance) |
+| `dance library` | list the short example step patterns, or print one as score text | [14](#14-quality-assurance) |
+| `crowd bake` | merge a log of many people driving named controls into keys | [14](#14-quality-assurance) |
+| `crowd sim` | a made-up performance for a crowd file; --abusive adds a flooder, a trespasser and out-of-range values | [14](#14-quality-assurance) |
 | `soft-scale` | proportional scaling of a selection | [7](#7-physics-cloth-and-deformers) |
 | `sound` | project sound tracks: list, add, edit, remove, mix | [8](#8-audio-lip-sync-and-sounds) |
 | `speech-motion` | additive nods and brow raises timed on aligned words | [8](#8-audio-lip-sync-and-sounds) |
@@ -2991,6 +3256,7 @@ Every command with a one-line summary and the section that documents it. Sub-com
 | `ui` | studio command registry, shortcuts, layouts, search | [16](#16-studio-collaboration-mcp-agent-server-and-ui-registry) |
 | `update-check` | asks GitHub whether a newer release exists; optional free proxy | [13](#13-level-of-detail-size-reports-and-export-fit) |
 | `vcs` | version control with semantic merge for one project file | [15](#15-version-control-vcs) |
+| `verify-export` | render an export's carried source again and compare the bytes | [14](#14-quality-assurance) |
 | `view-swap` | drive a switch layer from a bone property (step function) | [5](#5-rigging-skins-ik-and-layout-helpers) |
 | `walk` | generate a walk cycle | [6](#6-animation-keys-timeline-and-generators) |
 | `warp-pivot` | rotate/scale/move a selection of control points | [7](#7-physics-cloth-and-deformers) |

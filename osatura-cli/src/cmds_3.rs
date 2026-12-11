@@ -50,6 +50,187 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
             println!("applied {k} tracks; wrote {out}");
             Ok(())
         }
+        ["roles", path] => {
+            use osatura_core::roles;
+            let p = load_project(path)?;
+            let d = roles::detect(&p);
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&d).map_err(|e| e.to_string())?);
+            } else {
+                for (r, b) in &d.roles {
+                    println!("{r:<16} {b}");
+                }
+                println!("{} role(s) found, {} bone(s) without one", d.roles.len(), d.unassigned.len());
+                for (r, others) in &d.ambiguous {
+                    println!("  '{r}' also fits {}; the shallowest bone was kept", others.join(", "));
+                }
+            }
+            Ok(())
+        }
+        ["pack-record", path, pack, name, from, to] => {
+            use osatura_core::roles;
+            let p = load_project(path)?;
+            let map = role_map(a, &p)?;
+            let mut l = if Path::new(pack).exists() { load_library(pack)? } else { motionlib::Library::default() };
+            let n = |s: &str| s.parse::<f32>().map_err(|_| format!("bad number '{s}'"));
+            let r = roles::pack_record(&mut l, &p, &map, name, n(from)?, n(to)?)?;
+            guard_out(path, pack)?;
+            fwrite(pack, l.to_json())?;
+            println!("recorded {} rotation track(s) of '{name}' by role into {pack}", r.tracks);
+            if !r.skipped.is_empty() {
+                println!("  not stored (only bone rotation of a bone with a role is portable): {}", r.skipped.join(", "));
+            }
+            Ok(())
+        }
+        ["pack-apply", path, out, pack, name, at] => {
+            use osatura_core::roles;
+            guard_out(path, out)?;
+            let mut p = load_project(path)?;
+            let map = role_map(a, &p)?;
+            let l = load_library(pack)?;
+            let r = roles::pack_apply(&mut p, &map, &l, name, at.parse().map_err(|_| format!("bad frame '{at}'"))?, num(a, "--speed", 1.0)?, num(a, "--blend", 0.0)?)?;
+            compile_result(p.clone(), path, "pack-apply")?;
+            write_json(&p, out)?;
+            println!("played {} track(s) of '{name}'; wrote {out}", r.played);
+            if !r.missing_roles.is_empty() {
+                println!("  this rig has no bone for: {}", r.missing_roles.join(", "));
+            }
+            Ok(())
+        }
+        ["reach", path, out, bone, frame, x, y] => {
+            use osatura_core::reach;
+            guard_out(path, out)?;
+            let p = load_project(path)?;
+            let n = |s: &str| s.parse::<f32>().map_err(|_| format!("bad number '{s}'"));
+            let d = reach::ReachOptions::default();
+            let o = reach::ReachOptions { through: num(a, "--through", d.through as f32)? as usize, tolerance: num(a, "--tolerance", d.tolerance)?, ..d };
+            let (q, r) = reach::reach(&p, bone, n(frame)?, Vec2::new(n(x)?, n(y)?), &o)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?);
+            } else {
+                for m in &r.moves {
+                    println!("  {:<16} {:>8.2} -> {:>8.2} deg{}", m.bone, m.from, m.to, if m.at_limit { "   (at its angle limit)" } else { "" });
+                }
+                println!("tip distance {:.2} -> {:.2} in {} step(s)", r.start_distance, r.final_distance, r.iterations);
+            }
+            match q {
+                Some(q) => {
+                    compile_result(q.clone(), path, "reach")?;
+                    write_json(&q, out)?;
+                    println!("wrote {out}");
+                    Ok(())
+                }
+                None => Err(format!("the tip of '{bone}' cannot be brought within {} of ({x}, {y}) by turning {} bone(s) at frame {frame}; closest it gets is {:.2}. Nothing was written; try --through with a larger number or a nearer point", o.tolerance, o.through, r.final_distance)),
+            }
+        }
+        ["signature", "learn", out, projects @ ..] if !projects.is_empty() => {
+            use osatura_core::signature;
+            let mut ps = Vec::new();
+            for f in projects {
+                ps.push((f.to_string(), load_project(f)?));
+            }
+            let g = signature::learn(&ps)?;
+            for f in projects {
+                guard_out(f, out)?;
+            }
+            fwrite(out, g.to_json())?;
+            println!("learned a hand signature from {} of {} project(s); wrote {out}", g.sources.len(), projects.len());
+            if g.sources.len() < 3 {
+                println!("  fewer than 3 projects: the usual range is a fixed 35 % around the average, not a measured spread");
+            }
+            Ok(())
+        }
+        ["signature", "check", path, sig] => {
+            use osatura_core::signature;
+            let p = load_project(path)?;
+            let g = signature::Signature::from_json(&fs::read_to_string(sig).map_err(|e| format!("cannot read {sig}: {e}"))?)?;
+            let lines = signature::check(&p, &g);
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&lines).map_err(|e| e.to_string())?);
+            } else if lines.is_empty() {
+                println!("nothing to compare: the project has no keyed bone rotations, or none of its measures is in the signature");
+            } else {
+                for l in &lines {
+                    let tag = match l.verdict { signature::Verdict::Usual => "usual", signature::Verdict::Below => "LOWER than usual", signature::Verdict::Above => "HIGHER than usual" };
+                    println!("{:<20} {:>8.3}  (usual {:.3}, range {:.3}..{:.3}, from {})  {tag}", l.metric, l.yours, l.usual, l.range[0], l.range[1], l.based_on);
+                }
+                let n = lines.iter().filter(|l| l.verdict != signature::Verdict::Usual).count();
+                println!("{n} of {} measure(s) outside your usual range", lines.len());
+            }
+            Ok(())
+        }
+        ["dance", "library"] => {
+            for (n, t) in osatura_core::dance::library() {
+                let s = osatura_core::dance::parse(t)?;
+                println!("{n:<16} {} event(s), {} beats per minute", s.events.len(), s.tempo);
+            }
+            Ok(())
+        }
+        ["dance", "library", name] => {
+            let (_, t) = osatura_core::dance::library().into_iter().find(|(n, _)| n == name).ok_or_else(|| format!("no pattern '{name}' in the library (see: osatura dance library)"))?;
+            print!("{t}");
+            Ok(())
+        }
+        ["dance", "staff", score] => {
+            let s = osatura_core::dance::parse(&dance_text(score)?)?;
+            print!("{}", osatura_core::dance::staff(&s));
+            Ok(())
+        }
+        ["dance", "apply", path, out, score] => {
+            use osatura_core::dance;
+            guard_out(path, out)?;
+            let s = dance::parse(&dance_text(score)?)?;
+            let mut p = load_project(path)?;
+            let map = role_map(a, &p)?;
+            let tempo = match a.opts.get("--tempo") { Some(_) => Some(num(a, "--tempo", 120.0)?), None => None };
+            let r = dance::apply(&mut p, &map, &s, num(a, "--at", 0.0)?, tempo)?;
+            compile_result(p.clone(), path, "dance apply")?;
+            write_json(&p, out)?;
+            println!("wrote {out}: {} event(s) on {} leg bone track(s)", s.events.len(), r.played);
+            Ok(())
+        }
+        ["crowd", "sim", crowd, out] => {
+            use osatura_core::crowd;
+            guard_out(crowd, out)?;
+            let c = crowd::Crowd::from_json(&read_small(crowd)?)?;
+            let log = crowd::simulate(&c, num(a, "--seconds", 10.0)?, num(a, "--seed", 1.0)? as u64, a.flags.iter().any(|f| f == "--abusive"))?;
+            fwrite(out, serde_json::to_string(&log).map_err(|e| e.to_string())?)?;
+            println!("wrote {out} ({} entries)", log.len());
+            Ok(())
+        }
+        ["crowd", "bake", path, out, crowd, log] => {
+            use osatura_core::crowd;
+            guard_out(path, out)?;
+            let c = crowd::Crowd::from_json(&read_small(crowd)?)?;
+            let md = fs::metadata(log).map_err(|e| format!("cannot read {log}: {e}"))?;
+            if md.len() > 200_000_000 {
+                return Err(format!("{log} is larger than 200 MB"));
+            }
+            let entries: Vec<crowd::Entry> = serde_json::from_str(&fs::read_to_string(log).map_err(|e| format!("cannot read {log}: {e}"))?).map_err(|e| format!("bad log: {e} (a JSON array of {{who, slot, value, time}})"))?;
+            let (events, rep) = crowd::merge(&c, &entries)?;
+            let mut p = load_project(path)?;
+            let b = osatura_core::liveinput::bake(&mut p, &events, &c.mapping(), None, num(a, "--tolerance", 0.0)?)?;
+            write_json(&p, out)?;
+            if a.flags.iter().any(|f| f == "--json") {
+                println!("{}", serde_json::to_string_pretty(&rep).map_err(|e| e.to_string())?);
+            } else {
+                println!("{} of {} entries accepted; dropped: {} unknown person, {} wrong slot, {} bad value, {} over the rate", rep.accepted, rep.entries, rep.unknown_person, rep.wrong_slot, rep.bad_value, rep.rate_limited);
+                for (s, n) in &rep.per_slot {
+                    println!("  {s:<16} {n} entries");
+                }
+                if !rep.silent_slots.is_empty() {
+                    println!("  no input for: {}", rep.silent_slots.join(", "));
+                }
+                if b.cut_frames > 0 {
+                    println!("  {} frame(s) of the performance lie after the last frame of the project and were not baked", b.cut_frames);
+                }
+                for n in &b.notes {
+                    println!("  {n}");
+                }
+                println!("baked {} channel(s), {} key(s); wrote {out}", b.channels, b.param_keys);
+            }
+            Ok(())
+        }
         ["take-list", lib] => {
             let l = load_library(lib)?;
             for t in &l.takes { println!("{} ({} frames, {} tracks)", t.name, t.length, t.tracks.len()); }
@@ -503,4 +684,43 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
         }
     })();
     handled.get().then_some(r)
+}
+
+/// The role map of a project: `--map roles.json` (an object role -> bone) or the guess from the bone names.
+fn role_map(a: &Args, p: &osatura_core::project::Project) -> Result<osatura_core::roles::RoleMap, String> {
+    match a.opts.get("--map") {
+        Some(f) => {
+            let m: osatura_core::roles::RoleMap = read_json(f)?;
+            osatura_core::roles::check_map(p, &m)?;
+            Ok(m)
+        }
+        None => Ok(osatura_core::roles::detect(p).roles),
+    }
+}
+
+/// A dance score given as a library name or a file.
+fn dance_text(arg: &str) -> Result<String, String> {
+    if let Some((_, t)) = osatura_core::dance::library().into_iter().find(|(n, _)| *n == arg) {
+        return Ok(t.to_string());
+    }
+    let md = fs::metadata(arg).map_err(|e| format!("'{arg}' is neither a library pattern nor a readable file: {e}"))?;
+    if md.len() > 1_000_000 {
+        return Err(format!("{arg} is larger than 1 MB; a score is a few lines"));
+    }
+    fs::read_to_string(arg).map_err(|e| format!("cannot read {arg}: {e}"))
+}
+
+/// A small JSON configuration file, size-checked before it is read.
+fn read_small(path: &str) -> Result<String, String> {
+    let md = fs::metadata(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    if md.len() > 4_000_000 {
+        return Err(format!("{path} is larger than 4 MB"));
+    }
+    fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))
+}
+
+/// Compile an edited project; when it is not valid the message says the edit is to blame and that nothing was written
+/// (the plain message would name the input file, which is fine).
+fn compile_result(p: osatura_core::Project, path: &str, what: &str) -> Result<(), String> {
+    compile(p, path).map(|_| ()).map_err(|e| e.replacen(&format!("{path} is not a valid project"), &format!("the result of {what} would not be a valid project (nothing was written; {path} is unchanged)"), 1))
 }

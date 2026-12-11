@@ -510,13 +510,13 @@ frame_0001.png
 
 **Synopsis:**
 ```
-osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.html|out.htm>
+osatura export <project.json> <out.gif> [--scale N] [--report r.json] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.html|out.htm> [--embed-source]
 osatura export <project.json> <out.json|out.lottie> [--report r.json]
 osatura export <project.json> <out.mp4> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.apng> [--scale N] [--shutter DEG] [--samples N] [--shutter-phase SEC]
+osatura export <project.json> <out.apng> [--scale N] [--embed-source] [--shutter DEG] [--samples N] [--shutter-phase SEC]
 osatura export <project.json> <out.webm> [--scale N] [--codec vp9|av1] [--shutter DEG] [--samples N] [--shutter-phase SEC]
-osatura export <project.json> <out.png> [--scale N] [--columns N]
+osatura export <project.json> <out.png> [--scale N] [--columns N] [--embed-source]
 osatura export <project.json> <out.glb> [--report r.json] [--layer-anim]
 ```
 (formátumonként egy alak; a kimeneti fájl kiterjesztése, kis- és nagybetűre való tekintet nélkül, választja ki az alakot. Az olyan opciót, amelyet az alak nem sorol fel, elutasítja: `unknown option --scale for 'export .json' (applies to: export .gif, export .mp4, ...)`. Ismeretlen vagy hiányzó kiterjesztésnél helyette a formátumhibát jelzi.)
@@ -2329,6 +2329,8 @@ contract 2 violated at frame 6: tip of 'hand' moves 3.3 px/frame (limit 3)
 7 violation(s)                                                            [stderr, exit 1]
 ```
 
+További négy típus azt írja le, amit az animátor szemmel ellenőriz: `planted {bone,from,to,tol,ground_dx}` (a letett csontvég nem csúszik; a `ground_dx` a talaj görgetése px/képkocka egységben), `balance {support,body,margin,from,to}` (a hosszal súlyozott tömegközéppont x irányban a támasztó csontvégek fölött marad; durva statikus ellenőrzés oldalnézethez), `look_at {bone,target,max_deg,from,to}` (egy csont egy másik végére mutat) és `apart {a,b,min_distance,from,to}` (két csont távolságot tart). Ezek megsértése megnevezi az első hibás és a legrosszabb képkockát, és kiír egy `suggestion:` sort azzal a számszerű változtatással, amely a legrosszabb képkockán megszüntetné a hibát. A javaslat csak a hibából számolódik; kiindulópont, nem garantált javítás.
+
 ### `coach`
 
 **Szintaxis:** `osatura coach <project.json>`
@@ -2360,6 +2362,246 @@ Nyugodtabb másolatot ír: a kameramozgást és a remegést a `--factor` érték
 ```
 $ osatura reduced-motion small.json calm.json --factor 0.25
 wrote calm.json
+```
+
+### `extract-source`
+
+**Szintaxis:** `osatura extract-source <export.gif|.png|.apng|.html> <out.json>`
+
+Kiírja azt a projektet, amelyet egy exportált fájl magában hordoz. Az `export --embed-source` a projektet tömörítve tárolja a `.gif`, `.apng`, `.png` (sprite-lap) vagy `.html` exportban, egy olyan blokkban, amelyet más programok átugranak. A teljes projekt olvashatóvá válik mindenki számára, akinél a fájl megvan, ezért a kapcsoló alapértelmezésben soha nem aktív; nem kombinálható a `--shutter` kapcsolóval, és a projekt által hivatkozott képfájlok nem kerülnek bele.
+
+```
+$ osatura export demo.json walk.gif --scale 0.5 --embed-source
+embedded the project source (48213 bytes of JSON; anyone with this file can read the whole project)
+wrote walk.gif
+$ osatura extract-source walk.gif again.json
+wrote again.json (project carried by walk.gif; written by engine 0.1.0, sha256 5f0c...)
+```
+
+### `verify-export`
+
+**Szintaxis:** `osatura verify-export <export.gif|.png|.apng> [--json]`
+
+Újra rendereli az export által hordozott forrást a rögzített formátummal és léptékkel, majd az eredményt bájtról bájtra összeveti a fájllal; eltérés esetén a kilépési kód 1. Azt mutatja meg, hogy a fájl ebből a forrásból ezzel a motorral újra előállítható; nem aláírás, és semmit sem mond arról, ki készítette a fájlt. A HTML exportokat elutasítja. Az összehasonlítás csak annyira pontos, amennyire a renderelés determinisztikus az azt futtató gépen (LIMITATIONS L-26).
+
+```
+$ osatura verify-export walk.gif
+source sha256 5f0c...
+written by engine 0.1.0 (this is 0.1.0)
+identical: rendering the carried source again gives this file byte for byte
+$ osatura verify-export edited.gif
+edited.gif differs from a new render of its carried source (first difference at byte 813, 20114 vs 20114 bytes); ...       [exit 1]
+```
+
+### `sonify`
+
+**Szintaxis:** `osatura sonify <project.json> <out.wav> [--voices A,B] [--speed N] [--no-ticks] [--json]`
+
+A csontvégek mozgását hangként írja ki, csontonként egy szólammal: a hangerő a csontvég sebességét követi (a kitartás csend), a hangmagasság legfeljebb egy kvinttel emelkedik, ahogy a csontvég a színpadon felfelé halad, a panoráma balról jobbra követi, és egy rövid kattanás jelöl minden kulcskockát. Felsorolja azokat a képkockákat is, ahol egy csontvég sebessége legalább háromszorosára vagy harmadára változik, így az eredmény meghallgatás nélkül is használható. `--voices` nélkül legfeljebb öt, a legnagyobb utat megtevő csont kap szólamot, végtagonként egy. A leképezés egyetlen rögzített választás, és vak vagy gyengénlátó animátorokkal nem próbáltuk ki.
+
+```
+$ osatura sonify person.json walk.wav
+wrote walk.wav (1.33 s, stereo, 44100 Hz)
+  voice hair2            note  220.0 Hz   travels    152.9 px   fastest   7.41 px/frame   17 key tick(s)
+  voice toes_far         note  246.9 Hz   travels    202.2 px   fastest  12.88 px/frame   17 key tick(s)
+  ...
+no abrupt change of speed
+```
+
+### `rig-stress`
+
+**Szintaxis:** `osatura rig-stress <project.json> [--samples N] [--seed N] [--range DEG] [--top N] [--out worst.json] [--max-inverted N] [--json]`
+
+Terhelési próba a bőrnek: a csontokat végigviszi a tartományukon (`angle_limits`, vagy `--range` fok mindkét irányban, alapértelmezés: 60), és minden képhálót és súlyozott görbét a nyugalmi pózhoz mér. Kipróbál minden csontot egyedül a tartománya két végén, majd `--samples` rögzített magú véletlen pózt (alapértelmezés: 64), és jelenti az átfordult hálóháromszögeket, a kifordult zárt görbéket, valamint a legnagyobb nyúlást és összenyomódást. Az `--out` olyan projektet ír, amelynek képkockái a `--top` legrosszabb pózok; a `--max-inverted N` N átfordulás fölött 1-es kilépési kódot ad, CI-ben való használatra. A csatornák, az IK, a kényszerek és a rugók a vizsgált másolatban ki vannak kapcsolva, és a véletlen mintavétel elvéthet egy rossz ízületkombinációt.
+
+```
+$ osatura rig-stress person.json --samples 32 --out worst.json
+116 pose(s) tested on 0 mesh(es) and 20 skinned path layer(s), forward kinematics only
+inversions   worst 0 in one pose, 0 pose(s) with any
+stretch      largest x1.64, smallest x0.19 (against the rest pose)
+  1. low:toes_far       0 inverted, stretch x0.19..x1.00
+       path 'shoe_far': 0 inverted, x0.19..x1.00
+  ...
+wrote worst.json (frame 0 = rest pose, frames 1..5 = the worst poses)
+```
+
+### `adaptive-player`
+
+**Szintaxis:** `osatura adaptive-player <project.json> <out.html> [--calm-factor N] [--light-px N] [--json]`
+
+Egyetlen önálló HTML-oldalt ír ki, amely az animáció három változatát tartalmazza: teljes, nyugodt (a csökkentett mozgás ikerpárja, a kameramozgás és a remegés a `--calm-factor` értékével skálázva, alapértelmezés 0,25) és könnyű (kevesebb útvonalpont, `--light-px` tűrés, alapértelmezés 1). A minden változatban azonos képkockákat csak egyszer tárolja. Automatikus módban az oldal a böngésző jelzései alapján választ: `prefers-reduced-motion`, adatspórolás, 20 % alatti akkumulátor és a saját mért rajzolási idő. Egy menüben a néző másik változatot is választhat, az állapotsor pedig megmondja, melyik fut és miért. A küszöbök rögzített becslések, és csak fej nélküli Chromiumban ellenőriztük őket.
+
+```
+$ osatura adaptive-player person.json player.html
+wrote player.html (1887710 bytes, 32 frame(s), 64 stored once)
+  full 923688 B, calm 923688 B (same as full), light 890152 B
+```
+
+### `describe`
+
+**Szintaxis:** `osatura describe <project.json> <out.vtt> [--min-seconds N] [--json]`
+
+Időzített szövegként írja ki, mi történik az animációban: egy WebVTT-fájlt mozgásszakaszonként egy felirattal (mi marad mozdulatlan, mely részek lengenek, mi jelenik meg vagy tűnik el, kamerapásztázás és zoom), előtte egy bekezdéses összefoglalóval, amelyet ki is nyomtat. A `--min-seconds` értéknél rövidebb szakaszokat összevonja. `--json` esetén a fájl ehelyett az összefoglalót és a feliratokat tartalmazza JSON-ként. A szöveget rögzített szabályok állítják elő angolul, és a mozgást írja le, nem a jelentést; kiindulópont egy hangleíráshoz, nem helyettesítője.
+
+```
+$ osatura describe person.json walk.vtt
+wrote walk.vtt (1 cue(s))
+OSATURA walking person: an animation of 1.3 seconds, 640 by 480 units. ...
+```
+
+### `tactile`
+
+**Szintaxis:** `osatura tactile <project.json> <out.svg> [--frame N] [--width-mm N] [--line-mm N] [--min-mm N] [--json]`
+
+Egy képkockát csak körvonalakból álló rajzként ír ki valódi milliméterekben, duzzadópapírhoz vagy dombornyomó vonalnyomtatóhoz: a színpad `--width-mm` széles (alapértelmezés 180), a vonalak `--line-mm` vastagok (alapértelmezés 1), és azok az alakzatok, amelyek hosszabb oldala `--min-mm` alatt van (alapértelmezés 6), kimaradnak, mert nem lennének kitapinthatók. A kihagyott alakzatok számát kiírja. A kitöltések, színátmenetek és effektek elmaradnak; csak a látható rétegek körvonalai maradnak. Hogy az eredmény tapintással mennyire olvasható, a képtől függ, és vak olvasókkal nem teszteltük.
+
+```
+$ osatura tactile person.json hand.svg --frame 3
+wrote hand.svg (180 x 135 mm, 35 outline(s), 32 left out as too small to feel)
+```
+
+### `roles`
+
+**Szintaxis:** `osatura roles <project.json> [--json]`
+
+Kiírja minden csont anatómiai szerepét, amelyet a nevéből a mocap-import osztályozójával találgat: `hips`, `spine.0`, `spine.1` (a gyökértől felfelé), `neck`, `head`, valamint `thigh`, `shin`, `foot`, `toe`, `upper_arm`, `fore_arm`, `hand`, `clavicle` `.l` vagy `.r` utótaggal (oldalnézet: `.far` és `.near`). Ha két csont illik egy szerepre, a legkisebb mélységűt tartja meg, a többit felsorolja. Ujjak, haj, arc és kellékek nem kapnak szerepet. A téves tippet egy leképezési fájl (`{"role": "bone"}`) javítja, amelyet a `pack-record` és `pack-apply` `--map` néven kap.
+
+```
+$ osatura roles person.json
+foot.far         foot_far
+foot.near        foot
+...
+19 role(s) found, 23 bone(s) without one
+```
+
+### `pack-record`
+
+**Szintaxis:** `osatura pack-record <project.json> <pack.json> <name> <from> <to> [--map roles.json]`
+
+Egy képkockatartomány kulcsolt csontforgatásait `name` felvételként tárolja egy mozgáscsomagban, minden sávot szerep, nem csont szerint elnevezve. A csomag közönséges felvételtár, így a `take-list` is olvassa. Csak a szereppel bíró csontok forgatása kerül be; a pozíciók, skálák, rétegcsatornák és a szerep nélküli csontok nem, mert nem vihetők át más méretű vázra, és a parancs felsorolja őket. Meglévő néven rögzítve az a felvétel lecserélődik.
+
+```
+$ osatura pack-record person.json walks.json walk 0 32
+recorded 19 rotation track(s) of 'walk' by role into walks.json
+```
+
+### `pack-apply`
+
+**Szintaxis:** `osatura pack-apply <project.json> <out.json> <pack.json> <name> <at> [--map roles.json] [--speed N] [--blend N]`
+
+Lejátszik egy mozgáscsomag-felvételt egy projekten: a felvétel minden szerepét megkeresi a projekt szereptérképén (a csontnevekből találgatva, vagy `--map`), a forgatáskulcsokat pedig az `at` képkockánál illeszti be, `--speed`-szoros sebességgel, `--blend` képkockányi átúsztatással a már animált anyagba. A vázon hiányzó szerepeket felsorolja és kihagyja; a szerepek egyikét sem tartalmazó vázat elutasítja. A forgatások az egyes vázak saját alapállásához mért eltérések, ezért a két váz álljon hasonló pózban; egy emberen felvett járástól egy négylábú váz nem fog járni.
+
+```
+$ osatura pack-apply hero.json hero2.json walks.json walk 0
+played 17 track(s) of 'walk'; wrote hero2.json
+  this rig has no bone for: toe.far, toe.near
+```
+
+### `reach`
+
+**Szintaxis:** `osatura reach <project.json> <out.json> <bone> <frame> <x> <y> [--through N] [--tolerance PX] [--json]`
+
+Szerkesztés mutatással: a `bone` végét a `frame` képkockán a `(x, y)` színpadponthoz viszi a csont és a szülei forgatáskulcsainak módosításával, összesen `--through` csonttal (alapértelmezés 2, legfeljebb 8). Egy csillapított legkisebb négyzetes keresés a teljes motoron át méri a hatást, így az IK, a kényszerek és a rugók úgy működnek, mint renderelésnél, és a legkisebb változtatást részesíti előnyben. A szöghatárokat tiszteletben tartja. A forgatáskulcs nélküli csont kap egy csatornát, amely az első és az utolsó képkockán 0-t tart, így csak a `frame` környéke változik. Ha a csontvég nem fér a `--tolerance` (alapértelmezés 0,5) alá, a parancs 1-gyel lép ki, nem ír semmit, és megmondja, mennyire jutott közel. A kifejezés, zaj vagy másik csont által hajtott forgatást elutasítja: annak forrását módosítsa.
+
+```
+$ osatura reach person.json out.json hand 6 330 280 --through 3
+  hand                -7.55 ->   -22.50 deg
+  arm_low            -12.34 ->   -43.48 deg
+  arm_up               3.62 ->    21.00 deg
+tip distance 12.35 -> 0.34 in 4 step(s)
+wrote out.json
+```
+
+### `signature`
+
+**Szintaxis:** `osatura signature learn <out.json> <project.json>...`
+
+A saját projektjeidből megtanulja, hogyan kulcsolsz, és egy egyszerű JSON-fájlban tartja a gépeden. A kulcsolt csontforgatásokat méri: a kulcsok közti időt, a mozdulatok sebességét, milyen gyakran tartasz egy pózt, milyen gyakran használnak a kulcsok easinget, kézzel formált bézier-görbét vagy lépcsőt, milyen gyakran lő túl egy mozdulat és tér vissza, és milyen gyakran kezdődik egy nagy mozdulat kis ellenmozdulattal. Statisztika, nem betanított háló, ezért pontosan megmondja, mit mért. A kulcsolt csontforgatás nélküli projekteket kihagyja, és a számlálás ezt jelzi. A `signature check` (lásd lent) egy projektet hasonlít hozzá.
+
+```
+$ osatura signature learn mine.json a.json b.json c.json
+learned a hand signature from 3 of 3 project(s); wrote mine.json
+$ osatura signature check new.json mine.json
+key_spacing_s           0.500  (usual 0.083, range 0.054..0.113, from 1)  HIGHER than usual
+...
+4 of 8 measure(s) outside your usual range
+```
+
+### `signature check`
+
+**Szintaxis:** `osatura signature check <project.json> <signature.json> [--json]`
+
+Egy projektet hasonlít össze a `signature learn` által készített aláírással, és minden mértékre kiírja a projekt értékét, a szokásos értékedet és tartományodat, valamint hogy szokásos, alacsonyabb vagy magasabb-e. Ha egy mérték mögött három vagy több projekt áll, a tartomány az átlag plusz-mínusz két szórás (legalább az átlag 15 %-a); kevesebbnél az átlag körüli rögzített 35 %, mert egy-két projektből nem becsülhető szórás. Jelent; nem módosítja a projektet, és a tartományodon kívül lenni nem hiba: egy üldözési jelenet lehet gyorsabb egy altatódalnál.
+
+```
+$ osatura signature check new.json mine.json
+...
+speed_deg_s            60.000  (usual 11.880, range 7.722..16.038, from 1)  HIGHER than usual
+4 of 8 measure(s) outside your usual range
+```
+
+### `dance apply`
+
+**Szintaxis:** `osatura dance apply <project.json> <out.json> <score.txt|NAME> [--at F] [--tempo N] [--map roles.json]`
+
+Egy tánc-partitúrát forgatáskulcsokká fordít minden láb combján és lábszárán, és kiírja a projektet. A partitúra szövegfájl, soronként egy eseménnyel: `beat limb action [direction]`, például `1.5 right stamp forward`; a `name` és a `tempo` sor elhagyható, a `#` megjegyzést kezd. A végtagok `left` és `right`, a műveletek `step`, `lift`, `stamp` és `close`, az irányok `forward`, `back` és `place`. A lábakat a váz szerepein át találja meg (`thigh.l`/`shin.l`, oldalnézetben `thigh.near`/`shin.near`, ahol a bal a közeli láb); a `--map` kézzel adott szereptérkép. Az `--at` a kezdő képkocka, a `--tempo` felülírja az ütemszámot, és a tartományba eső meglévő lábkulcsok lecserélődnek. A jelölés a mozgásjelölésből merít ihletet, de nem Labanotation, nem olvassa és nem írja, és csak oldalnézeti lábmunkát fed le: nincs benne forgás, kar vagy szint. Minden hiba megnevezi a sorát.
+
+```
+$ osatura dance apply person.json out.json hora-basic --tempo 100
+wrote out.json: 8 event(s) on 4 leg bone track(s)
+```
+
+### `dance staff`
+
+**Szintaxis:** `osatura dance staff <score.txt|NAME>`
+
+A partitúrát szöveges kottaként írja ki: félütemenként egy sor, lábanként egy oszlop, `^` jelöli az előrelépést, `v` a hátralépést, `o` a helybenlépést, `~` a felemelést, `*` a dobbantást és `=` az összezárást. A `NAME` a `dance library` egy mintája. Ellenőrzi a partitúrát, így érvényesítőként is szolgál.
+
+```
+$ osatura dance staff sarba-basic
+sarba-basic, 150 beats per minute
+  beat | left     | right
+ -----+----------+---------
+    0 |          | ^ step
+...
+```
+
+### `dance library`
+
+**Szintaxis:** `osatura dance library [NAME]`
+
+Felsorolja a programmal érkező három rövid példamintát, a `hora-basic`, `sarba-basic` és `batuta-stamps` mintát, vagy egyet partitúraszövegként kiír, hogy másolható és szerkeszthető legyen. A jelölés bemutatására és tesztelésére készültek, egy hora, egy sârbă és dobbantott lépések mintájára; illusztrációk, nem annak feljegyzése, hogyan járja őket bármely falu vagy együttes.
+
+```
+$ osatura dance library
+hora-basic       8 event(s), 112 beats per minute
+sarba-basic      8 event(s), 150 beats per minute
+batuta-stamps    5 event(s), 132 beats per minute
+```
+
+### `crowd bake`
+
+**Szintaxis:** `osatura crowd bake <project.json> <out.json> <crowd.json> <log.json> [--tolerance N] [--json]`
+
+Kollektív bábjáték, offline: többen vezérlik egy karakter egy-egy nevesített vezérlőjét. A tömegfájl felsorolja a vezérlőket (`slots`: név, cél, tulajdonság és kimeneti tartomány), ki melyiknél ül (`seats`, személyenként egy hely), hogyan vonódik össze több ember egy vezérlőn (`aggregate`: `mean` vagy `median`, utóbbi ellenáll annak, aki a szélsőbe nyom), egy személy legfeljebb hány bejegyzést küldhet másodpercenként (`max_rate`, alapértelmezés 30) és az egyesítési ablak (`window`, alapértelmezés 1/24 s). A napló `{who, slot, value, time}` elemek JSON-tömbje. A hely nélküli emberektől, nem a sajátjuk slotra, 0..1-en kívüli vagy nem véges értékkel, illetve az ütem fölött érkező bejegyzések eldobódnak és megszámolódnak, sosem kerülnek be. Az egyesített előadást az élő bemenet sütője kulcsokká sűríti, így a zárolások érvényesek, hiba esetén pedig semmi sem íródik ki. A parancs nem nyit hálózati kapcsolatot: egy élő közvetítő a hitelesítés és a visszaélések kezelésének saját felülvizsgálatát igényelné, és bármely általa rögzített napló itt lejátszható.
+
+```
+$ osatura crowd bake person.json out.json crowd.json log.json
+48 of 1272 entries accepted; dropped: 1200 unknown person, 12 wrong slot, 12 bad value, 0 over the rate
+  arm              36 entries
+  head             12 entries
+baked 2 channel(s), 56 key(s); wrote out.json
+```
+
+### `crowd sim`
+
+**Szintaxis:** `osatura crowd sim <crowd.json> <log.json> [--seconds N] [--seed N] [--abusive]`
+
+Kitalált előadást ír egy tömegfájlhoz, hogy kipróbálhasd, mielőtt bárki csatlakozik: minden ülő személy a saját vezérlőjén bolyong másodpercenként 10 bejegyzéssel `--seconds` ideig (alapértelmezés 10, legfeljebb 600), azonos `--seed` mellett azonosan. Az `--abusive` hozzáteszi, amit egy ellenséges tömeg küldene: egy ismeretlen feladót, amely másodpercenként ezer bejegyzéssel áraszt, egy ülő személyt, aki más vezérlőjére ír, és a 0..1-en jócskán kívüli értékeket. A `crowd bake` mindezt eldobja és megszámolja, így az eredmény ugyanaz, mint `--abusive` nélkül.
+
+```
+$ osatura crowd sim crowd.json log.json --seconds 10 --abusive
+wrote log.json (10600 entries)
 ```
 
 ### `golden`
@@ -2493,8 +2735,14 @@ osatura vcs checkout REV [--force] [--repo DIR]
 osatura vcs merge REV [--no-ff] [-m MSG | --message MSG] [--author A] [--abort] [--repo DIR]
 osatura vcs cherry-pick|revert REV [--author A] [--repo DIR]
 osatura vcs resolve PATH [--ours] [--theirs] [--value V] [--repo DIR]
+osatura vcs bisect GOOD [BAD] [--frame N] [--scale N] [--region X,Y,W,H] [--threshold DE] [--min-pixels N] [--json] [--repo DIR]
+osatura vcs lesson <out.html> [REV] [--frame N] [--scale N] [--repo DIR]
 osatura vcs fsck|gc [--repo DIR]
 ```
+
+A `vcs lesson` a `REV`-ig (alapértelmezés: `HEAD`) tartó előzményeket egyetlen önálló HTML-oldalként írja ki: az első szülő vonalán minden commit egy lépés, az üzenete az utasítás, a szemantikai változásai a válasz, amelyet az olvasó felfed, egy renderelt képkocka pedig a célt mutatja. Minden lépés a projektfájlját is felkínálja, amíg ezek együtt 2 MB alatt maradnak. Az oldal nem tudja ellenőrizni az olvasó próbálkozását, és csak annyira világos, amennyire a commitüzenetek.
+
+A `vcs bisect` egy képkockát renderel a `GOOD` és a `BAD` (alapértelmezés: `HEAD`) közötti commitoknál, és megnevezi az első szülő vonalán azt az első commitot, amelynek képe eltér a `GOOD` képétől. Egy pixel a `--threshold` fölött tér el (CIEDE2000, alapértelmezés: 2); egy commit `--min-pixels` eltérő pixeltől számít megváltozottnak (alapértelmezés: 1); a `--region` szűkíti az összehasonlítást. Ez bináris keresés, ezért feltételezi, hogy a kép nem változott meg, majd vissza; ha egy commit nem renderelhető, sorban minden commitot megvizsgál, és ezt jelzi.
 Az opciók alparancsonként eltérnek: a `--json` csak a `log`, `status`, `diff` és `show` parancsnál van; a `--force` csak a `checkout`-nál; az `--ours`, `--theirs`, `--value` (pontosan egy) csak a `resolve`-nál.
 
 Kis, tartalom-címzett előzmény **egyetlen projektfájlhoz**, **szemantikus összefésüléssel**: a változásokat
@@ -2866,6 +3114,7 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `export` | GIF, APNG, WebM/MP4, PNG-lap, HTML, Lottie, .lottie, glTF/GLB, ... exportálása | [4](#4-renderelés-és-exportálás) |
 | `export-fit` | a bájtkeretbe belefér a legjobb minőségű export | [13](#13-részletességi-szintek-méretjelentések-és-export-fit) |
 | `export-oca` | Open Cel Animation mappa kiírása | [4](#4-renderelés-és-exportálás) |
+| `extract-source` | kiírja az export által hordozott projektet | [14](#14-minőségbiztosítás) |
 | `eye-clip` | írisz-/pupillarétegek maszkolása a szem alakjával | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
 | `face-bake` | landmarkok -> kulcsok | [10](#10-élő-bemenet-midi-arckövetés-és-mozgásrögzítés) |
 | `face-calibrate` | semleges arc kalibrációja | [10](#10-élő-bemenet-midi-arckövetés-és-mozgásrögzítés) |
@@ -2933,6 +3182,7 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `render-hdr` | lebegőpontos renderelés OpenEXR-be vagy 16 bites PNG-be | [4](#4-renderelés-és-exportálás) |
 | `reparent` | egy csont szülőjének cseréje a nyugalmi póz megtartásával | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
 | `retarget` | animáció másolása rigek között lánc-párok szerint | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
+| `rig-stress` | végigviszi a riget az ízületi tartományokon, és megméri, hogyan bírja a bőr | [14](#14-minőségbiztosítás) |
 | `safety` | villanás / vörös villanás / kameramozgás jelentés | [14](#14-minőségbiztosítás) |
 | `script` | sandboxolt Rhai szkript futtatása, amely szerkeszti a projektet | [6](#6-animáció-kulcsok-idővonal-és-generátorok) |
 | `scroll` | görgetési területek: add, list, remove, eval | [11](#11-állapotgépek-adatkötések-konténerek-és-görgetési-területek) |
@@ -2943,6 +3193,21 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `skin-diffuse` | hődiffúziós skin-súlyok | [7](#7-fizika-ruha-és-deformerek) |
 | `slider` | tárolt pózokat keverő vezérlőcsont létrehozása | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
 | `snapshot` | egy projekt számozott revíziótörténete egy mappában (save, list, restore) | [3](#3-projekt-létrehozása-és-vizsgálata) |
+| `sonify` | meghallgatható a csontvégek mozgása; felsorolja a hirtelen sebességváltásokat | [14](#14-minőségbiztosítás) |
+| `adaptive-player` | egyetlen weboldal, amely nézőnként teljes, nyugodt vagy könnyű mozgást választ | [14](#14-minőségbiztosítás) |
+| `describe` | kiírja, mi történik, időzített szövegként (WebVTT, vagy JSON a --json-nal) | [14](#14-minőségbiztosítás) |
+| `tactile` | egy képkocka domború vonalrajzként duzzadópapírhoz | [14](#14-minőségbiztosítás) |
+| `roles` | csontonként egy szerep, a nevekből találgatva | [14](#14-minőségbiztosítás) |
+| `pack-record` | csontforgatások tárolása mozgáscsomagban szerep szerint | [14](#14-minőségbiztosítás) |
+| `pack-apply` | lejátszik egy csomagfelvételt minden olyan vázon, amelyen megvannak a szerepek | [14](#14-minőségbiztosítás) |
+| `reach` | a legkisebb forgatáskulcs-változtatás, amely egy csontvéget egy képkockán egy pontra visz | [14](#14-minőségbiztosítás) |
+| `signature` | megtanulja, hogyan kulcsolsz (távolság, sebesség, tartás, easing, túllövés, előkészítés) | [14](#14-minőségbiztosítás) |
+| `signature check` | a projekt mely mértékei esnek kívül a szokásos tartományodon | [14](#14-minőségbiztosítás) |
+| `dance apply` | tánc-partitúrát lábforgatás-kulcsokká fordít bármely oldalnézeti, lábszerepes vázon | [14](#14-minőségbiztosítás) |
+| `dance staff` | a partitúra szöveges kottaként, lábanként egy oszlop | [14](#14-minőségbiztosítás) |
+| `dance library` | felsorolja a rövid példalépésmintákat, vagy egyet partitúraszövegként kiír | [14](#14-minőségbiztosítás) |
+| `crowd bake` | sok ember által vezérelt nevesített vezérlők naplóját kulcsokká egyesíti | [14](#14-minőségbiztosítás) |
+| `crowd sim` | kitalált előadás tömegfájlhoz; az --abusive áradót, behatolót és tartományon kívüli értékeket ad hozzá | [14](#14-minőségbiztosítás) |
 | `soft-scale` | kijelölés arányos skálázása | [7](#7-fizika-ruha-és-deformerek) |
 | `sound` | projekt hangsávjai: list, add, edit, remove, mix | [8](#8-hang-ajaksinkron-és-hangok) |
 | `speech-motion` | additív bólintások és szemöldökemelések igazított szavakra időzítve | [8](#8-hang-ajaksinkron-és-hangok) |
@@ -2963,6 +3228,7 @@ Minden parancs egysoros összefoglalóval és a dokumentáló szakasszal. Az alp
 | `ui` | stúdió parancsregiszter, gyorsbillentyűk, elrendezések, keresés | [16](#16-stúdió-együttműködés-mcp-ügynökszerver-és-ui-regiszter) |
 | `update-check` | megkérdezi a GitHubot, létezik-e újabb kiadás; opcionális ingyenes proxy | [13](#13-részletességi-szintek-méretjelentések-és-export-fit) |
 | `vcs` | szemantikus összefésüléses verziókezelés egy projektfájlhoz | [15](#15-verziókezelés-vcs) |
+| `verify-export` | újra rendereli az export hordozott forrását, és összeveti a bájtokat | [14](#14-minőségbiztosítás) |
 | `view-swap` | kapcsolóréteg vezérlése csont tulajdonságából (lépcsőfüggvény) | [5](#5-rigging-skinek-ik-és-elrendezési-segédparancsok) |
 | `walk` | járásciklus generálása | [6](#6-animáció-kulcsok-idővonal-és-generátorok) |
 | `warp-pivot` | vezérlőpontok kijelölésének forgatása/skálázása/mozgatása | [7](#7-fizika-ruha-és-deformerek) |
