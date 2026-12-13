@@ -724,7 +724,7 @@ fn handle(ed: &mut Editor, live: &mut LiveSession, face: &mut FaceState, ui: &mu
                 }
                 let layout = if v["layout"].is_null() { None } else { Some(Layout::from_json(&v["layout"]).map_err(|e| err(vec![e]))?) };
                 let size = match v["size"].as_array() {
-                    Some(a) if a.len() == 2 && a[0].as_f64().unwrap_or(0.0) > 0.0 && a[1].as_f64().unwrap_or(0.0) > 0.0 => Some((a[0].as_f64().unwrap() as f32, a[1].as_f64().unwrap() as f32)),
+                    Some(a) if a.len() == 2 && a[0].as_f64().is_some_and(|x| x.is_finite() && x > 0.0) && a[1].as_f64().is_some_and(|x| x.is_finite() && x > 0.0) => a[0].as_f64().zip(a[1].as_f64()).map(|(w, h)| (w as f32, h as f32)),
                     None => None,
                     _ => return Err(err(vec!["size must be [w,h] with positive numbers".into()])),
                 };
@@ -756,7 +756,7 @@ fn handle(ed: &mut Editor, live: &mut LiveSession, face: &mut FaceState, ui: &mu
                 if face.model.is_none() {
                     face.model = Some(osatura_core::facedet::FaceModel::builtin().map_err(|e| err(vec![e]))?);
                 }
-                let m = face.model.as_ref().unwrap();
+                let Some(m) = face.model.as_ref() else { return Err(err(vec!["face model unavailable".into()])) };
                 let opts = osatura_core::facedet::DetectOpts { max_faces: 1, ..Default::default() };
                 let found = if v["track"].as_bool().unwrap_or(true) { face.boxes.step(m, &g, &opts) } else { m.detect(&g, &opts).into_iter().next() };
                 let (w, h) = (g.w as f32, g.h as f32);
