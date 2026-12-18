@@ -165,16 +165,16 @@ pub enum VcsChoice :: Ours
 pub enum VcsChoice :: Theirs
 pub enum VcsChoice :: Value(String)
 pub fn vcs_init(project_file: &str, author: Option<&str>) -> Result<(), ApiError>
-pub fn vcs_commit(path: &str, message: Option<&str>, author: Option<&str>) -> Result<String, ApiError>
+pub fn vcs_commit(
 pub fn vcs_branch(path: &str, name: &str, at: Option<&str>) -> Result<String, ApiError>
 pub fn vcs_tag(path: &str, name: &str, at: Option<&str>) -> Result<String, ApiError>
 pub fn vcs_checkout(path: &str, target: &str, force: bool) -> Result<String, ApiError>
-pub fn vcs_merge(path: &str, rev: &str, no_ff: bool, message: Option<&str>, author: Option<&str>) -> Result<VcsMergeOutcome, ApiError>
+pub fn vcs_merge(
 pub fn vcs_conflicts(path: &str) -> Result<Vec<VcsConflict>, ApiError>
 pub fn vcs_resolve(path: &str, conflict_path: &str, choice: &VcsChoice) -> Result<usize, ApiError>
 pub fn vcs_abort(path: &str) -> Result<(), ApiError>
-pub fn vcs_cherry_pick(path: &str, rev: &str, author: Option<&str>) -> Result<VcsMergeOutcome, ApiError>
-pub fn vcs_revert(path: &str, rev: &str, author: Option<&str>) -> Result<VcsMergeOutcome, ApiError>
+pub fn vcs_cherry_pick(
+pub fn vcs_revert(
 pub fn vcs_branches(path: &str) -> Result<Vec<VcsBranch>, ApiError>
 pub fn vcs_branch_delete(path: &str, name: &str) -> Result<(), ApiError>
 pub fn vcs_status(path: &str) -> Result<VcsStatus, ApiError>
@@ -194,7 +194,7 @@ pub struct CiInit :: pub checks: Vec<(String, String)>
 pub struct CiInit :: pub recorded: Option<CiOutcome>
 pub fn ci_run_mode(manifest_path: &str, mode: CiMode) -> Result<CiOutcome, ApiError>
 pub fn ci_bless(manifest_path: &str) -> Result<CiOutcome, ApiError>
-pub fn ci_init(project_file: &str, manifest: Option<&str>, write_goldens: bool) -> Result<CiInit, ApiError>
+pub fn ci_init(
 pub struct Player
 pub struct Animation
 impl Animation :: pub fn from_json(json: &str) -> Result<Animation, ApiError>
@@ -213,17 +213,17 @@ impl Animation :: pub fn render_rgba(&self, frame: f32, settings: &RenderSetting
 impl Animation :: pub fn render_png(&self, frame: f32, settings: &RenderSettings) -> Result<Vec<u8>, ApiError>
 impl Animation :: pub fn render_svg(&self, frame: f32, show_bones: bool) -> Result<String, ApiError>
 impl Animation :: pub fn export(&self, format: ExportFormat, scale: f32) -> Result<Vec<u8>, ApiError>
-impl Animation :: pub fn set_key(&mut self, target: &str, prop: &str, frame: f32, value: f32, interpolation: Interpolation) -> Result<(), ApiError>
+impl Animation :: pub fn set_key(
 impl Animation :: pub fn delete_key(&mut self, target: &str, prop: &str, frame: f32) -> Result<bool, ApiError>
-impl Animation :: pub fn add_rect_layer(&mut self, name: &str, x: f32, y: f32, w: f32, h: f32, fill: &str, parent: Option<&str>) -> Result<(), ApiError>
-impl Animation :: pub fn add_ellipse_layer(&mut self, name: &str, cx: f32, cy: f32, rx: f32, ry: f32, fill: &str, parent: Option<&str>) -> Result<(), ApiError>
+impl Animation :: pub fn add_rect_layer(
+impl Animation :: pub fn add_ellipse_layer(
 impl Animation :: pub fn add_group_layer(&mut self, name: &str) -> Result<(), ApiError>
-impl Animation :: pub fn add_bone(&mut self, name: &str, parent: Option<&str>, length: f32, x: f32, y: f32, angle: f32) -> Result<(), ApiError>
-impl Animation :: pub fn bake_physics(&mut self, chain: &[&str], preset: &str, overwrite: bool) -> Result<PhysicsBake, ApiError>
-impl Animation :: pub fn render_exr(&self, frame: f32, settings: &RenderSettings, float32: bool) -> Result<Vec<u8>, ApiError>
-impl Animation :: pub fn lod_levels(&self, tolerance_px: f64, scale: f64, levels: usize) -> Result<Vec<LodLevel>, ApiError>
+impl Animation :: pub fn add_bone(
+impl Animation :: pub fn bake_physics(
+impl Animation :: pub fn render_exr(
+impl Animation :: pub fn lod_levels(
 impl Animation :: pub fn fit_to_size(&self, format: FitFormat, max_bytes: usize) -> Result<SizeFit, ApiError>
-impl Animation :: pub fn retarget_bvh(&mut self, bvh: &str, settings: &MocapSettings) -> Result<MocapReport, ApiError>
+impl Animation :: pub fn retarget_bvh(
 impl Animation :: pub fn fuzz(&self, samples: usize, seed: u64) -> Result<FuzzSummary, ApiError>
 impl Animation :: pub fn from_image(image: &[u8], colors: usize, name: &str) -> Result<Animation, ApiError>
 impl Animation :: pub fn undo(&mut self) -> bool
@@ -241,7 +241,7 @@ impl Player :: pub fn scroll_release(&mut self, id: &str, vx: f32, vy: f32) -> R
 impl Player :: pub fn scroll_offset(&self, id: &str) -> Option<[f32; 2]>
 impl Player :: pub fn scroll_max(&self, id: &str) -> Option<[f32; 2]>
 impl Player :: pub fn scroll_settled(&self, id: &str) -> Option<bool>
-impl Player :: pub fn set_screen_size(&mut self, width_px: f32, height_px: f32, max_error_px: f32) -> Result<(), ApiError>
+impl Player :: pub fn set_screen_size(
 impl Player :: pub fn clear_screen_size(&mut self)
 impl Player :: pub fn lod_level(&self) -> usize
 impl Player :: pub fn lod_bound_px(&self) -> f32
