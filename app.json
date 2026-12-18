@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "slug": "osatura",
+  "name": "OSATURA — 2D vector rigging and animation in Rust",
+  "version": "",
+  "updated": "2026-11-22",
+  "description": "OSATURA: a 2D vector rigging and animation engine in Rust. Bones, IK, skinning, deformers, state-machine runtime, CLI, browser studio and libraries.",
+  "egress": [
+    {
+      "host": "https:(orice gazdă)",
+      "via": [
+        "csp:img-src"
+      ]
+    }
+  ],
+  "permissions": [],
+  "storageKeys": [],
+  "sizeBytes": 256355,
+  "sha256": "2304982f4dca3a16233132572118dcac449f593e483ac95c8f6c9356fd3a0f67",
+  "csp": {
+    "present": true,
+    "directives": {
+      "default-src": "'self'",
+      "script-src": "'self' sha256×4",
+      "style-src": "'self' 'unsafe-inline'",
+      "img-src": "'self' data: blob: https:",
+      "connect-src": "'self'",
+      "object-src": "'none'",
+      "base-uri": "'self'",
+      "form-action": "'none'",
+      "upgrade-insecure-requests": "''"
+    },
+    "scriptInline": "hash",
+    "connect": "'self'"
+  },
+  "features": {
+    "export": false,
+    "import": false,
+    "i18n": [],
+    "pwa": {
+      "manifest": false,
+      "serviceWorker": false
+    },
+    "modules": [
+      "core",
+      "store",
+      "view",
+      "a11y",
+      "share"
+    ]
+  },
+  "kit": {
+    "version": "1.8.3",
+    "modules": [
+      "core",
+      "store",
+      "view",
+      "a11y",
+      "share"
+    ]
+  },
+  "selfSerializing": false
+}
