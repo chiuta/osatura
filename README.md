@@ -204,3 +204,11 @@ Maintainer contact (also printed by `osatura --version`): alexio@trom.tf.
 * The open specifications OSATURA reads and writes: SVG, OpenRaster, OCA, Lottie/dotLottie, glTF, APNG, WebM, OpenEXR, BVH, PNG, GIF.
 * The Rust crates it builds on, listed with their licences in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md), notably `tiny-skia`, `serde`, `png`, `zip`, `rhai` and `wgpu`.
 * Everyone who supports the project through the links above.
+
+## Calitate și securitate
+
+Verificări rulate local (18 dec. 2026):
+
+- cargo fmt --check: eșuat (diferențe de formatare, necorectate aici); clippy și test: nerulate (toolchain-ul fixat 1.97.0 nu a putut fi instalat complet în mediul de verificare).
+- `cargo audit`: nerulat (nu este instalat în mediul de verificare); dependențele sunt urmărite prin Dependabot.
+- Raportarea vulnerabilităților: vezi [SECURITY.md](SECURITY.md) (alexio@trom.tf).
