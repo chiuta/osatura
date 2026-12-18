@@ -209,6 +209,6 @@ Maintainer contact (also printed by `osatura --version`): alexio@trom.tf.
 
 Verificări rulate local (18 dec. 2026):
 
-- cargo fmt --check: eșuat (diferențe de formatare, necorectate aici); clippy și test: nerulate (toolchain-ul fixat 1.97.0 nu a putut fi instalat complet în mediul de verificare).
+- `cargo fmt --check`: ok (după `cargo fmt`, necesar în două treceri). `cargo clippy -j1 -- -D warnings`: ok. `cargo test -j1`: ok (1292 teste în osatura-core, restul suitelor trec; instantaneul `api_surface.txt` a fost re-generat după formatare, doar spații). Notă: toolchain-ul fixat în `rust-toolchain.toml` (1.97.0, profil minimal) nu are binarul `cargo` în mediul de verificare, deci comenzile au rulat cu `stable` (tot rustc/cargo 1.97.0).
 - `cargo audit`: nerulat (nu este instalat în mediul de verificare); dependențele sunt urmărite prin Dependabot.
 - Raportarea vulnerabilităților: vezi [SECURITY.md](SECURITY.md) (alexio@trom.tf).
