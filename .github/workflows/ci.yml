@@ -91,7 +91,7 @@ jobs:
         run: cp target/wasm32-unknown-unknown/debug/osatura_wasm.wasm osatura-wasm/osatura_wasm.wasm
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 24
       - name: JavaScript wrapper tests (host-side mock of the module)
         shell: bash
         run: |
