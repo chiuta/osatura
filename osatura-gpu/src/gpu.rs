@@ -199,17 +199,17 @@ impl GpuContext {
                     .or(if cpu.is_empty() { None } else { Some(0) });
                 match pick {
                     Some(i) => cpu.into_iter().nth(i).unwrap(),
-                    None => pollster::block_on(instance.request_adapter(
-                        &wgpu::RequestAdapterOptions {
+                    None => {
+                        pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                             force_fallback_adapter: true,
                             ..Default::default()
-                        },
-                    ))
-                    .map_err(|e| {
-                        GpuError::NoAdapter(format!(
+                        }))
+                        .map_err(|e| {
+                            GpuError::NoAdapter(format!(
                             "no software adapter (install mesa-vulkan-drivers for lavapipe): {e}"
                         ))
-                    })?,
+                        })?
+                    }
                 }
             }
         };

@@ -663,10 +663,12 @@ pub fn bake_cloth(p: &Project, layer: &str, o: &ClothOptions) -> Result<Project,
                 rect: rc,
                 ..
             }) if *c == cols && *r == rows && same(*rc) => {}
-            Some(_) => return Err(format!(
+            Some(_) => {
+                return Err(format!(
                 "layer '{layer}' already has a different deformer named '{}'; choose another name=",
                 o.name
-            )),
+            ))
+            }
             None => l.deformers.push(Deformer::Cloth {
                 name: o.name.clone(),
                 cols,

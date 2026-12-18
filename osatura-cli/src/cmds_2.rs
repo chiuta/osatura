@@ -319,9 +319,11 @@ pub(crate) fn run(a: &Args, raw: &[String], pos: &[&str]) -> Option<Result<(), S
                             }
                             n
                         }
-                        other => return Err(format!(
+                        other => {
+                            return Err(format!(
                             "unknown keys operation '{other}' (shift, scale, ease, reverse, curve)"
-                        )),
+                        ))
+                        }
                     };
                 }
                 compile(p.clone(), path)?;
