@@ -230,7 +230,8 @@ def stamp(html0, info):
             a = m.group(1)
             if re.search(r"\bdata-fff-hash=", a):
                 return re.sub(r'data-fff-hash="[0-9a-f]*"', f'data-fff-hash="{v}"', m.group(0))
-            return f'<html{re.sub(r"\s*/$", "", a)} data-fff-hash="{v}">'
+            a = re.sub(r"\s*/$", "", a)
+            return f'<html{a} data-fff-hash="{v}">'
         return re.sub(r"<html\b([^>]*)>", sub, h, count=1, flags=re.I)
 
     def place(h, obj):
