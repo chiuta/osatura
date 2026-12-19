@@ -187,3 +187,18 @@ jobs:
           msg=$( { head -60 reuse.log; } | head -c 6000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
           if [ "$code" != 0 ]; then echo "::error title=reuse::$msg"; fi
           exit $code
+
+  # The landing pages must start. scripts/build-site.py gives them the fff-kit block (site/fff-kit.html), a script-src that lists
+  # exactly their inline scripts and the fff-info stamp, in plain Python (scripts/fff_shell.py, no fff-kit hub); --check only reads.
+  # A stale CSP hash blocks the page script in the browser, so it is a failure here. See docs/DEVELOPMENT.md ("The landing page shell").
+  site:
+    name: site shell (kit, CSP hashes, fff-info)
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The committed pages carry a current shell
+        run: python3 -I scripts/build-site.py --check
+      - name: The build itself works and its output carries a current shell (written in the runner's copy only)
+        run: |
+          python3 -I scripts/build-site.py
+          python3 -I scripts/build-site.py --check

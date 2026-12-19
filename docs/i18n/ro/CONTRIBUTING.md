@@ -9,6 +9,7 @@
 * **Revizuire.** Fiecare pull request de la cineva fără drept de scriere este revizuit de un committer înainte de a fi integrat; build-urile de lansare semnate cu cod provin doar din cod revizuit de pe `main` ([CODE_SIGNING_POLICY.md](../../../CODE_SIGNING_POLICY.md), rolurile echipei).
 * **Sign-off (DCO).** Fiecare commit trebuie să poarte `Signed-off-by: Your Name <email>` (`git commit -s`), certificând Developer Certificate of Origin 1.1, reprodus mai jos.
 * Adaugă teste; rulează `cargo test --workspace` și `scripts/licence-audit.sh` înainte de a deschide un pull request.
+* Pagina de prezentare (`index.html`, `<lang>/index.html`, `site/data/`) este generată: editează `site/index.template.html`, `site/i18n/*.json` sau documentele Markdown, rulează `python3 scripts/build-site.py` și comite ce scrie. Același build pune pe pagini blocul fff-kit (`site/fff-kit.html`), SHA-256 al fiecărui script inline în Content-Security-Policy-ul paginii și ștampila `fff-info` (`app.json`), deci o pagină reconstruită pornește; `python3 scripts/build-site.py --check` (doar citește, rulat și în CI) eșuează când oricare dintre ele este învechită. Detalii: [docs/DEVELOPMENT.md](DEVELOPMENT.md), secțiunea 2.
 
 ## Developer Certificate of Origin 1.1 (verbatim)
 
