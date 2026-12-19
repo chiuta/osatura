@@ -9,6 +9,7 @@
 * **Átnézés.** Minden olyan pull requestet, amely írási jogosultság nélküli személytől érkezik, egy committer átnéz, mielőtt beolvasztják; a kódaláírással ellátott kiadási buildek kizárólag a `main` ágon lévő, átnézett kódból készülnek ([CODE_SIGNING_POLICY.md](../../../CODE_SIGNING_POLICY.md), csapatszerepek).
 * **Sign-off (DCO).** Minden commitnak tartalmaznia kell egy `Signed-off-by: Your Name <email>` sort (`git commit -s`), amely az alább közölt Developer Certificate of Origin 1.1-et tanúsítja.
 * Adj hozzá teszteket; a pull request megnyitása előtt futtasd a `cargo test --workspace` és a `scripts/licence-audit.sh` parancsot.
+* A bemutatóoldal (`index.html`, `<lang>/index.html`, `site/data/`) generált: szerkeszd a `site/index.template.html` vagy a `site/i18n/*.json` fájlt, illetve a Markdown dokumentumokat, futtasd a `python3 scripts/build-site.py` parancsot, és commitold, amit kiír. Ugyanez a build teszi az oldalakra az fff-kit blokkot (`site/fff-kit.html`), az oldal Content-Security-Policy szabályzatába minden inline szkript SHA-256 értékét és az `fff-info` pecsétet (`app.json`), így az újraépített oldal elindul; a `python3 scripts/build-site.py --check` (csak olvas, a CI-ban is fut) hibával leáll, ha ezek bármelyike elavult. Részletek: [docs/DEVELOPMENT.md](DEVELOPMENT.md), 2. szakasz.
 
 ## Developer Certificate of Origin 1.1 (szó szerint)
 

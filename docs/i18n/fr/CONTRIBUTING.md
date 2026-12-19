@@ -9,6 +9,7 @@
 * **Relecture.** Toute pull request d'une personne sans droit d'écriture est relue par un committer avant d'être fusionnée ; les builds de release signés ne proviennent que de code relu sur `main` ([CODE_SIGNING_POLICY.md](../../../CODE_SIGNING_POLICY.md), rôles de l'équipe).
 * **Sign-off (DCO).** Chaque commit doit porter `Signed-off-by: Your Name <email>` (`git commit -s`), attestant le Developer Certificate of Origin 1.1 reproduit ci-dessous.
 * Ajoutez des tests ; exécutez `cargo test --workspace` et `scripts/licence-audit.sh` avant d'ouvrir une pull request.
+* La page de présentation (`index.html`, `<lang>/index.html`, `site/data/`) est générée : modifiez `site/index.template.html`, `site/i18n/*.json` ou les documents Markdown, lancez `python3 scripts/build-site.py` et commitez ce qu'il écrit. Le même build place sur les pages le bloc fff-kit (`site/fff-kit.html`), le SHA-256 de chaque script inline dans la Content-Security-Policy de la page et le tampon `fff-info` (`app.json`), si bien qu'une page reconstruite démarre ; `python3 scripts/build-site.py --check` (lecture seule, exécuté aussi en CI) échoue quand l'un d'eux est périmé. Détails : [docs/DEVELOPMENT.md](DEVELOPMENT.md), section 2.
 
 ## Developer Certificate of Origin 1.1 (verbatim)
 

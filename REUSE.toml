@@ -51,7 +51,7 @@ SPDX-License-Identifier = "CC-BY-4.0"
 # --- documentation: text CC-BY-4.0; code samples inside docs/ are MPL-2.0 ---
 [[annotations]]
 path = [
-  "README.md", "CLEANROOM.md", "CONTRIBUTING.md", "FEATURES.md", "LICENSING.md", "ROADMAP.md", "TRADEMARK.md",
+  "README.md", "CLEANROOM.md", "CONTRIBUTING.md", "FEATURES.md", "LICENSING.md", "ROADMAP.md", "SECURITY.md", "TRADEMARK.md",
   "COPYRIGHT", "docs/THIRD_PARTY.md", "docs/PATENT_NOTES.md", "out/**",
   "README.ro.md", "CHANGELOG.md", "docs/GETTING_STARTED.md", "docs/CLI_REFERENCE.md", "docs/EXPORT_FORMATS.md",
   "docs/PROJECT_FORMAT.md", "docs/ARCHITECTURE.md", "docs/GLOSSARY.md", "docs/RIGGING_GUIDE.md", "docs/ANIMATION_GUIDE.md",
@@ -84,7 +84,7 @@ SPDX-FileCopyrightText = "2026 Alexandru-Ionuț Chiuță (Alexio)"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = ["index.html", "ro/index.html", "fr/index.html", "it/index.html", "es/index.html", "pt/index.html", "de/index.html", "hu/index.html", "site/index.template.html", "site/data/*.js", "site/og.png"]
+path = ["index.html", "ro/index.html", "fr/index.html", "it/index.html", "es/index.html", "pt/index.html", "de/index.html", "hu/index.html", "site/index.template.html", "site/fff-kit.html", "site/data/*.js", "site/og.png", "app.json", "fff.config.json"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Alexandru-Ionuț Chiuță (Alexio)"
 SPDX-License-Identifier = "CC-BY-4.0 AND MPL-2.0"

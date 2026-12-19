@@ -9,6 +9,7 @@
 * **Review.** Jeder Pull Request von jemandem ohne Schreibrechte wird vor dem Merge von einem Committer geprüft; codesignierte Release-Builds stammen nur aus geprüftem Code auf `main` ([CODE_SIGNING_POLICY.md](../../../CODE_SIGNING_POLICY.md), Rollen im Team).
 * **Sign-off (DCO).** Jeder Commit muss `Signed-off-by: Your Name <email>` tragen (`git commit -s`) und damit das unten wiedergegebene Developer Certificate of Origin 1.1 bescheinigen.
 * Füge Tests hinzu; führe vor dem Öffnen eines Pull Requests `cargo test --workspace` und `scripts/licence-audit.sh` aus.
+* Die Landingpage (`index.html`, `<lang>/index.html`, `site/data/`) wird erzeugt: Bearbeite `site/index.template.html`, `site/i18n/*.json` oder die Markdown-Dokumente, führe `python3 scripts/build-site.py` aus und committe, was es schreibt. Derselbe Build setzt auf die Seiten den fff-kit-Block (`site/fff-kit.html`), den SHA-256 jedes Inline-Skripts in die Content-Security-Policy der Seite und den Stempel `fff-info` (`app.json`), sodass eine neu gebaute Seite startet; `python3 scripts/build-site.py --check` (nur lesend, auch in der CI ausgeführt) schlägt fehl, wenn eines davon veraltet ist. Details: [docs/DEVELOPMENT.md](DEVELOPMENT.md), Abschnitt 2.
 
 ## Developer Certificate of Origin 1.1 (wörtlich)
 
