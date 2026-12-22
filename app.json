@@ -15,8 +15,8 @@
   ],
   "permissions": [],
   "storageKeys": [],
-  "sizeBytes": 288383,
-  "sha256": "360ae144fbc19e07d916220c7c0c7ee40c059a40d29604c2c9956858874a38a6",
+  "sizeBytes": 288396,
+  "sha256": "c3178c765832ac02e40a767bcd5cc1089fa1a4cd90e6c0b7045cad73527a944d",
   "csp": {
     "present": true,
     "directives": {
