@@ -10,6 +10,11 @@ Verwandte Versionen, die **echt** und von den obigen unabhängig sind: die `API_
 
 ## [Unreleased]
 
+### Changed
+
+- `update-check` gibt zuerst aus, welchen Server es kontaktiert und welche Adresse dieser sieht, liest die Versions-Tags, wenn kein Release veröffentlicht ist, und kann auch als `check-update` eingegeben werden. Es läuft weiterhin nur, wenn du es eingibst, und lädt oder installiert nichts.
+- Die Fußzeile des Studios verlinkt die Release-Seite und sagt, dass github.com deine IP-Adresse sieht.
+
 ## [0.1.0-alpha.5] - 2026-11-09
 
 *Vorabversion, veröffentlicht am 10. Nov. 2026 von `main` (Commit `96e790a`, Tag `v0.1.0-alpha.5`). Die Crate-Versionen bleiben `0.1.0`; die Release-Version stammt aus `OSATURA_VERSION`, gesetzt von `release.yml`.*

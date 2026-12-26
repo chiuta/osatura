@@ -51,6 +51,8 @@ OSATURA are mult mai multe funcții decât poate valida o singură persoană. Ta
 
 ## Descărcare
 
+Programele nu trimit nimic prin rețea dacă nu le ceri; `osatura update-check` caută o versiune mai nouă doar când îl rulezi.
+
 Arhivele precompilate, după ce proprietarul publică lansarea ciornă, se găsesc pe [pagina Releases](https://github.com/chiuta/osatura/releases) a proiectului:
 
 | Arhivă | Conținut |

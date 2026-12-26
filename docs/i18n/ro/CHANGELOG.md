@@ -10,6 +10,11 @@ Versiuni înrudite care **sunt** reale și independente de cele de mai sus: `API
 
 ## [Nepublicat]
 
+### Modificat
+
+- `update-check` afișează întâi ce server contactează și ce adresă vede acel server, citește etichetele de versiune când nu există nicio versiune publicată și poate fi scris și `check-update`. Rulează în continuare doar când îl tastezi și nu descarcă și nu instalează nimic.
+- Subsolul studioului are un link către pagina de versiuni și spune că github.com îți vede adresa IP.
+
 ## [0.1.0-alpha.5] - 2026-11-09
 
 *Pre-lansare publicată la 10 noi 2026 din `main` (commit `96e790a`, tag `v0.1.0-alpha.5`). Versiunile crate-urilor rămân `0.1.0`; versiunea lansării provine din `OSATURA_VERSION`, setată de `release.yml`.*

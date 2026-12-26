@@ -10,6 +10,11 @@ Versões relacionadas que **são** reais e independentes das acima: o `API_VERSI
 
 ## [Unreleased]
 
+### Alterado
+
+- `update-check` mostra primeiro que servidor contacta e que endereço esse servidor vê, lê as etiquetas de versão quando não há nenhuma versão publicada e também pode ser escrito `check-update`. Continua a ser executado apenas quando você o escreve e não descarrega nem instala nada.
+- O rodapé do estúdio tem uma ligação para a página de versões e indica que o github.com vê o seu endereço IP.
+
 ## [0.1.0-alpha.5] - 2026-11-09
 
 *Pré-lançamento publicado em 10 nov 2026 a partir de `main` (commit `96e790a`, tag `v0.1.0-alpha.5`). As versões dos crates continuam `0.1.0`; a versão de lançamento vem de `OSATURA_VERSION`, definida por `release.yml`.*

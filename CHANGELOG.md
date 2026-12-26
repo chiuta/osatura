@@ -10,6 +10,11 @@ Related versions that **are** real and independent of the above: the Rust facade
 
 ## [Unreleased]
 
+### Changed
+
+- `update-check` first prints which host it contacts and whose address that host sees, reads the version tags when no release is published, and can also be typed `check-update`. It still runs only when you type it and downloads or installs nothing.
+- The studio footer links to the releases page and says that github.com sees your IP address.
+
 ## [0.1.0-alpha.5] - 2026-11-09
 
 *Pre-release published on 10 Nov 2026 from `main` (commit `96e790a`, tag `v0.1.0-alpha.5`). Crate versions stay `0.1.0`; the release version comes from `OSATURA_VERSION` set by `release.yml`.*

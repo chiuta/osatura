@@ -57,7 +57,7 @@ OSATURA hat weit mehr Funktionen, als eine Person prüfen kann. Die Tabelle zeig
 
 ## Download
 
-Fertige Archive findest du, sobald der Eigentümer die Entwurfsversion veröffentlicht hat, auf der [Releases-Seite](https://github.com/chiuta/osatura/releases) des Projekts. **[Code-Signing-Richtlinie](CODE_SIGNING_POLICY.md)** · [Datenschutz](PRIVACY.md) (die Programme senden nichts über das Netzwerk, wenn du sie nicht dazu aufforderst) · [Deinstallation](docs/UNINSTALL.md) · [Download prüfen](docs/VERIFY_DOWNLOADS.md)
+Fertige Archive findest du, sobald der Eigentümer die Entwurfsversion veröffentlicht hat, auf der [Releases-Seite](https://github.com/chiuta/osatura/releases) des Projekts. **[Code-Signing-Richtlinie](CODE_SIGNING_POLICY.md)** · [Datenschutz](PRIVACY.md) (die Programme senden nichts über das Netzwerk, wenn du sie nicht dazu aufforderst; `osatura update-check` sucht nur dann nach einer neueren Version, wenn du es ausführst) · [Deinstallation](docs/UNINSTALL.md) · [Download prüfen](docs/VERIFY_DOWNLOADS.md)
 
 | Archiv | Inhalt |
 |---|---|

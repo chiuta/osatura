@@ -240,6 +240,14 @@ fn refused(v: &[&str]) -> Option<String> {
     check_flags(&parse_args(&expanded).unwrap(), &expanded).err()
 }
 
+#[test]
+fn check_update_is_accepted_for_update_check() {
+    let mut raw = args(&["check-update", "--list-proxy-presets"]);
+    canonical_command(&mut raw);
+    assert_eq!(raw[0], "update-check");
+    assert!(check_flags(&parse_args(&raw).unwrap(), &raw).is_ok());
+}
+
 /// Flag validation is per synopsis form: an option listed for one sub-command is refused on its siblings.
 #[test]
 fn options_are_validated_per_sub_command() {

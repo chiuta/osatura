@@ -57,7 +57,7 @@ OSATURA ha molte più funzioni di quante una persona sola possa validare. La tab
 
 ## Download
 
-Gli archivi precompilati, una volta che il proprietario avrà pubblicato la release in bozza, si trovano nella [pagina Releases](https://github.com/chiuta/osatura/releases) del progetto. **[Politica di firma del codice](CODE_SIGNING_POLICY.md)** · [Privacy](PRIVACY.md) (i programmi non inviano nulla in rete se non glielo chiedi) · [Disinstallazione](docs/UNINSTALL.md) · [Verificare un download](docs/VERIFY_DOWNLOADS.md)
+Gli archivi precompilati, una volta che il proprietario avrà pubblicato la release in bozza, si trovano nella [pagina Releases](https://github.com/chiuta/osatura/releases) del progetto. **[Politica di firma del codice](CODE_SIGNING_POLICY.md)** · [Privacy](PRIVACY.md) (i programmi non inviano nulla in rete se non glielo chiedi; `osatura update-check` cerca una versione più recente solo quando lo esegui) · [Disinstallazione](docs/UNINSTALL.md) · [Verificare un download](docs/VERIFY_DOWNLOADS.md)
 
 | Archivio | Contenuto |
 |---|---|

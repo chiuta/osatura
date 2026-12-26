@@ -10,6 +10,11 @@ Kapcsolódó verziók, amelyek **valódiak**, és függetlenek a fentiektől: a 
 
 ## [Unreleased]
 
+### Changed
+
+- Az `update-check` először kiírja, melyik szervert keresi fel, és az milyen címet lát, a verziócímkéket olvassa, ha nincs közzétett kiadás, és `check-update` alakban is beírható. Továbbra is csak akkor fut, ha beírod, és nem tölt le és nem telepít semmit.
+- A stúdió lábléce a kiadási oldalra hivatkozik, és jelzi, hogy a github.com látja az IP-címedet.
+
 ## [0.1.0-alpha.5] - 2026-11-09
 
 *Előzetes kiadás, 2026. nov. 10-én közzétéve a `main` ágból (commit `96e790a`, címke `v0.1.0-alpha.5`). A crate-verziók `0.1.0` maradnak; a kiadás verziója az `OSATURA_VERSION`-ből jön, amelyet a `release.yml` állít be.*

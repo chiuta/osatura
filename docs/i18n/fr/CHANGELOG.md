@@ -10,6 +10,11 @@ Versions associées qui **sont** réelles et indépendantes de ce qui précède 
 
 ## [Unreleased]
 
+### Modifié
+
+- `update-check` affiche d’abord le serveur contacté et l’adresse que ce serveur voit, lit les étiquettes de version quand aucune version n’est publiée et peut aussi se taper `check-update`. La commande ne s’exécute toujours que lorsque vous la tapez et ne télécharge ni n’installe rien.
+- Le pied de page du studio renvoie à la page des versions et indique que github.com voit votre adresse IP.
+
 ## [0.1.0-alpha.5] - 2026-11-09
 
 *Préversion publiée le 10 nov. 2026 depuis `main` (commit `96e790a`, tag `v0.1.0-alpha.5`). Les versions des crates restent `0.1.0` ; la version de publication provient de `OSATURA_VERSION`, définie par `release.yml`.*

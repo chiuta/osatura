@@ -57,7 +57,7 @@ OSATURA tiene muchas más funciones de las que una sola persona puede validar. L
 
 ## Descarga
 
-Los archivos precompilados, una vez que el propietario haya publicado la versión en borrador, están en la [página de Releases](https://github.com/chiuta/osatura/releases) del proyecto. **[Política de firma de código](CODE_SIGNING_POLICY.md)** · [Privacidad](PRIVACY.md) (los programas no envían nada por la red salvo que se lo pidas) · [Desinstalar](docs/UNINSTALL.md) · [Verificar una descarga](docs/VERIFY_DOWNLOADS.md)
+Los archivos precompilados, una vez que el propietario haya publicado la versión en borrador, están en la [página de Releases](https://github.com/chiuta/osatura/releases) del proyecto. **[Política de firma de código](CODE_SIGNING_POLICY.md)** · [Privacidad](PRIVACY.md) (los programas no envían nada por la red salvo que se lo pidas; `osatura update-check` busca una versión más reciente solo cuando lo ejecutas) · [Desinstalar](docs/UNINSTALL.md) · [Verificar una descarga](docs/VERIFY_DOWNLOADS.md)
 
 | Archivo | Contenido |
 |---|---|

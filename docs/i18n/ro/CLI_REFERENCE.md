@@ -2204,13 +2204,13 @@ screen 64x48 -> scale 0.1000 px/unit; budget 2 px -> level L4 (declared 0.5310 p
 
 **Sinopsis:** `osatura update-check [--proxy-preset tor|tor-browser|warp | --proxy-url URL] [--list-proxy-presets] [--json]`
 
-Întreabă GitHub dacă există o versiune OSATURA mai nouă. Rulează doar când o tastezi: nimic nu verifică în fundal, nimic nu se descarcă sau instalează, iar singurul lucru trimis este o cerere anonimă pentru lista publică de versiuni (făcută de `curl` din sistem, doar HTTPS, 30 s, cel mult 2 MB). Răspunsul compară versiunea ta cu cea mai nouă versiune publicată după regulile SemVer: `0.1.0-alpha.5` este mai nouă decât `0.1.0-alpha.4`, iar `0.1.0` este mai nouă decât `0.1.0-rc.1`.
+Întreabă GitHub dacă există o versiune OSATURA mai nouă. Rulează doar când o tastezi: nimic nu verifică în fundal, nimic nu se descarcă sau instalează, iar înainte de a contacta `api.github.com` afișează ce adresă va vedea GitHub. Singurul lucru trimis este o cerere anonimă pentru lista publică de versiuni, plus încă una pentru etichete când nu e publicată nicio versiune (făcute de `curl` din sistem, doar HTTPS, 30 s, cel mult 2 MB fiecare). Răspunsul compară versiunea ta cu cea mai nouă versiune publicată după regulile SemVer: `0.1.0-alpha.5` este mai nouă decât `0.1.0-alpha.4`, iar `0.1.0` este mai nouă decât `0.1.0-rc.1`. `osatura check-update` este alt nume pentru aceeași comandă.
 
 `--proxy-preset` trimite cererea printr-un proxy gratuit care rulează pe propriul tău calculator: `tor` (serviciul Tor pe `127.0.0.1:9050`), `tor-browser` (un Tor Browser pornit, `127.0.0.1:9150`) sau `warp` (Cloudflare WARP în modul proxy, `127.0.0.1:40000`). Toate trei folosesc `socks5h://`, deci numele `api.github.com` este rezolvat de proxy, nu de sistemul tău. Tor este alegerea recomandată (rețea de voluntari, fără profit, cod deschis); WARP este gratuit, dar e un serviciu comercial cu client închis. Listele de proxy-uri publice deschise nu sunt oferite intenționat: sunt adesea compromise sau interceptează traficul. `--proxy-url` primește propriul tău proxy `http://`, `https://`, `socks5://` sau `socks5h://`; cele două opțiuni nu se pot combina. `--list-proxy-presets` afișează presetările și iese. (`--proxy` este o altă opțiune: nivelul proxy de detaliu al studioului.)
 
 ```
 $ osatura update-check --proxy-preset tor
-update-check: going through socks5h://127.0.0.1:9050
+update-check: contacting api.github.com through socks5h://127.0.0.1:9050; GitHub sees the address the proxy connects from
 You are up to date: 0.1.0-alpha.4 (newest published release: v0.1.0-alpha.4).
 $ osatura update-check --json
 {"current":"0.1.0-alpha.4","latest":"v0.1.0-alpha.5","prerelease":true,"update_available":true,"url":"https://github.com/chiuta/osatura/releases/tag/v0.1.0-alpha.5"}
