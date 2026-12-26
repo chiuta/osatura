@@ -57,7 +57,7 @@ OSATURA a bien plus de fonctions qu'une seule personne ne peut en valider. Le ta
 
 ## Téléchargement
 
-Les archives précompilées, une fois que le propriétaire a publié la version en brouillon, se trouvent sur la [page des versions](https://github.com/chiuta/osatura/releases) du projet. **[Politique de signature du code](CODE_SIGNING_POLICY.md)** · [Confidentialité](PRIVACY.md) (les programmes n'envoient rien sur le réseau tant que vous ne le demandez pas) · [Désinstallation](docs/UNINSTALL.md) · [Vérifier un téléchargement](docs/VERIFY_DOWNLOADS.md)
+Les archives précompilées, une fois que le propriétaire a publié la version en brouillon, se trouvent sur la [page des versions](https://github.com/chiuta/osatura/releases) du projet. **[Politique de signature du code](CODE_SIGNING_POLICY.md)** · [Confidentialité](PRIVACY.md) (les programmes n'envoient rien sur le réseau tant que vous ne le demandez pas ; `osatura update-check` ne cherche une version plus récente que lorsque vous le lancez) · [Désinstallation](docs/UNINSTALL.md) · [Vérifier un téléchargement](docs/VERIFY_DOWNLOADS.md)
 
 | Archive | Contenu |
 |---|---|

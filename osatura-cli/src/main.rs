@@ -1511,8 +1511,16 @@ fn print_suggestions(s: &posesuggest::Suggestions) {
     );
 }
 
+/// `check-update` is another spelling of `update-check`.
+fn canonical_command(raw: &mut [String]) {
+    if raw.first().is_some_and(|c| c == "check-update") {
+        raw[0] = "update-check".into();
+    }
+}
+
 fn run(raw: &[String]) -> Result<(), String> {
-    let expanded = expand_eq(raw)?;
+    let mut expanded = expand_eq(raw)?;
+    canonical_command(&mut expanded);
     let raw = expanded.as_slice();
     if let Some(n) = raw.iter().position(|x| x == "--max-input-bytes") {
         let v = raw.get(n + 1).ok_or("--max-input-bytes needs a value")?;

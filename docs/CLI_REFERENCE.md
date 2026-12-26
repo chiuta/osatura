@@ -2205,9 +2205,11 @@ screen 64x48 -> scale 0.1000 px/unit; budget 2 px -> level L4 (declared 0.5310 p
 **Synopsis:** `osatura update-check [--proxy-preset tor|tor-browser|warp | --proxy-url URL] [--list-proxy-presets] [--json]`
 
 Asks GitHub whether a newer OSATURA release exists. It runs only when you type it: nothing checks in the background,
-nothing is downloaded or installed, and the only thing sent is one anonymous request for the public release list (made
-by the system `curl`, HTTPS only, 30 s, at most 2 MB). The answer compares your version with the newest published
-release using SemVer rules, so `0.1.0-alpha.5` is newer than `0.1.0-alpha.4` and `0.1.0` is newer than `0.1.0-rc.1`.
+nothing is downloaded or installed, and before contacting `api.github.com` it prints whose address GitHub will see. The
+only thing sent is an anonymous request for the public release list, plus a second one for the tags when no release is
+published (made by the system `curl`, HTTPS only, 30 s, at most 2 MB each). The answer compares your version with the newest published
+release using SemVer rules, so `0.1.0-alpha.5` is newer than `0.1.0-alpha.4` and `0.1.0` is newer than `0.1.0-rc.1`. `osatura check-update`
+is another name for the same command.
 
 `--proxy-preset` sends the request through a free proxy that runs on your own machine: `tor` (the Tor service on
 `127.0.0.1:9050`), `tor-browser` (a running Tor Browser, `127.0.0.1:9150`) or `warp` (Cloudflare WARP in proxy mode,
@@ -2220,7 +2222,7 @@ level-of-detail proxy level of the studio.)
 
 ```
 $ osatura update-check --proxy-preset tor
-update-check: going through socks5h://127.0.0.1:9050
+update-check: contacting api.github.com through socks5h://127.0.0.1:9050; GitHub sees the address the proxy connects from
 You are up to date: 0.1.0-alpha.4 (newest published release: v0.1.0-alpha.4).
 $ osatura update-check --json
 {"current":"0.1.0-alpha.4","latest":"v0.1.0-alpha.5","prerelease":true,"update_available":true,"url":"https://github.com/chiuta/osatura/releases/tag/v0.1.0-alpha.5"}

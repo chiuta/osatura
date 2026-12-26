@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 Alexandru-Ionuț Chiuță (Alexio)
 //! `osatura update-check`: asks GitHub whether a newer release exists. It never runs by itself, never downloads
-//! or installs anything and sends nothing about you (one anonymous GET). The request goes through the system
-//! `curl` (like `ffmpeg` elsewhere), so the engine keeps its dependency list; `--proxy-preset` and `--proxy-url`
-//! route it through Tor, Tor Browser, Cloudflare WARP or a proxy of your own.
+//! or installs anything and sends nothing about you (one anonymous GET of the release list, and a second one for
+//! the tags only when no release is published). It first prints which host it contacts and whose address that
+//! host sees. The requests go through the system `curl` (like `ffmpeg` elsewhere), so the engine keeps its
+//! dependency list; `--proxy-preset` and `--proxy-url` route them through Tor, Tor Browser, Cloudflare WARP or a
+//! proxy of your own.
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::process::Command;
 
-const RELEASES_URL: &str = "https://api.github.com/repos/chiuta/osatura/releases?per_page=10";
+const RELEASES_URL: &str = "https://api.github.com/repos/chiuta/osatura/releases?per_page=20";
+const TAGS_URL: &str = "https://api.github.com/repos/chiuta/osatura/tags?per_page=30";
+const RELEASES_PAGE: &str = "https://github.com/chiuta/osatura/releases";
 
 /// A free proxy preset: always a local `socks5h://` endpoint (names are resolved by the proxy, not by this machine).
 pub(crate) struct Preset {
@@ -105,15 +109,23 @@ impl PartialOrd for Ver {
     }
 }
 
-/// The newest published (non-draft) release in a GitHub `releases` JSON array: `(tag, html_url, prerelease)`.
-pub(crate) fn newest_release(json: &str) -> Result<(String, String, bool), String> {
+/// A version found on GitHub: `(tag, address, prerelease)`.
+type Found = (String, String, bool);
+
+fn json_list(json: &str) -> Result<Vec<serde_json::Value>, String> {
     let v: serde_json::Value = serde_json::from_str(json)
         .map_err(|e| format!("GitHub answered with something that is not JSON: {e}"))?;
-    let arr = v
-        .as_array()
-        .ok_or("unexpected answer from GitHub (not a list of releases)")?;
+    match v {
+        serde_json::Value::Array(a) => Ok(a),
+        _ => Err("unexpected answer from GitHub (not a list)".to_string()),
+    }
+}
+
+/// The newest published (non-draft) release in a GitHub `releases` JSON array, or `None` when there is none.
+pub(crate) fn newest_release(json: &str) -> Result<Option<Found>, String> {
+    let arr = json_list(json)?;
     let mut best: Option<(Ver, String, String, bool)> = None;
-    for r in arr {
+    for r in &arr {
         if r["draft"].as_bool().unwrap_or(false) {
             continue;
         }
@@ -121,17 +133,46 @@ pub(crate) fn newest_release(json: &str) -> Result<(String, String, bool), Strin
             continue;
         };
         let Some(ver) = parse_ver(tag) else { continue };
-        let url = r["html_url"]
-            .as_str()
-            .unwrap_or("https://github.com/chiuta/osatura/releases")
-            .to_string();
+        let url = r["html_url"].as_str().unwrap_or(RELEASES_PAGE).to_string();
         let pre = r["prerelease"].as_bool().unwrap_or(false);
         if best.as_ref().is_none_or(|b| ver > b.0) {
             best = Some((ver, tag.to_string(), url, pre));
         }
     }
-    best.map(|(_, t, u, p)| (t, u, p))
-        .ok_or_else(|| "no published release found".to_string())
+    Ok(best.map(|(_, t, u, p)| (t, u, p)))
+}
+
+/// The highest version tag in a GitHub `tags` JSON array; its address is the releases page.
+pub(crate) fn newest_tag(json: &str) -> Result<Option<Found>, String> {
+    let arr = json_list(json)?;
+    Ok(arr
+        .iter()
+        .filter_map(|t| t["name"].as_str())
+        .filter_map(|name| Some((parse_ver(name)?, name)))
+        .max_by(|a, b| a.0.cmp(&b.0))
+        .map(|(v, name)| {
+            (
+                name.to_string(),
+                RELEASES_PAGE.to_string(),
+                !v.pre.is_empty(),
+            )
+        }))
+}
+
+/// The newest version GitHub knows of: from the releases and, only when no release is published, from the tags.
+pub(crate) fn latest(get: impl Fn(&str) -> Result<String, String>) -> Result<Found, String> {
+    if let Some(found) = newest_release(&get(RELEASES_URL)?)? {
+        return Ok(found);
+    }
+    newest_tag(&get(TAGS_URL)?)?.ok_or_else(|| "no published release or version tag found".into())
+}
+
+/// The line printed before anything is sent: which host is contacted and whose address it sees.
+fn notice(proxy: Option<&str>) -> String {
+    match proxy {
+        Some(p) => format!("update-check: contacting api.github.com through {p}; GitHub sees the address the proxy connects from"),
+        None => "update-check: contacting api.github.com, which sees your IP address".to_string(),
+    }
 }
 
 /// Only `https://github.com/chiuta/osatura/...` links are ever printed as the download address.
@@ -141,7 +182,7 @@ fn safe_release_url(u: &str) -> String {
     {
         u.to_string()
     } else {
-        "https://github.com/chiuta/osatura/releases".to_string()
+        RELEASES_PAGE.to_string()
     }
 }
 
@@ -176,7 +217,7 @@ pub(crate) fn proxy_from(opts: &HashMap<String, String>) -> Result<Option<String
 }
 
 /// The `curl` arguments: HTTPS only, TLS 1.2+, no redirects to other schemes, bounded time and size.
-pub(crate) fn curl_args(proxy: Option<&str>) -> Vec<String> {
+pub(crate) fn curl_args(proxy: Option<&str>, url: &str) -> Vec<String> {
     // curl's own long options are built at run time: the CLI's usage test treats every double-dash literal in this file as an
     // osatura option that must appear in USAGE.
     let l = |n: &str| format!("-{}{n}", "-");
@@ -200,8 +241,27 @@ pub(crate) fn curl_args(proxy: Option<&str>) -> Vec<String> {
         a.push(l("proxy"));
         a.push(p.to_string());
     }
-    a.push(RELEASES_URL.into());
+    a.push(url.into());
     a
+}
+
+fn fetch(proxy: Option<&str>, url: &str) -> Result<String, String> {
+    let out = Command::new("curl")
+        .args(curl_args(proxy, url))
+        .output()
+        .map_err(|e| {
+            format!(
+                "could not start `curl` ({e}); install curl, or look at {RELEASES_PAGE} yourself"
+            )
+        })?;
+    if !out.status.success() {
+        let why = String::from_utf8_lossy(&out.stderr);
+        return Err(format!(
+            "could not reach GitHub: {}",
+            why.trim().lines().next().unwrap_or("unknown error")
+        ));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 pub(crate) fn run(opts: &HashMap<String, String>, flags: &[String]) -> Result<(), String> {
@@ -214,22 +274,8 @@ pub(crate) fn run(opts: &HashMap<String, String>, flags: &[String]) -> Result<()
         return Ok(());
     }
     let proxy = proxy_from(opts)?;
-    if let Some(p) = &proxy {
-        eprintln!("update-check: going through {p}");
-    }
-    let out = Command::new("curl")
-        .args(curl_args(proxy.as_deref()))
-        .output()
-        .map_err(|e| format!("could not start `curl` ({e}); install curl, or look at https://github.com/chiuta/osatura/releases yourself"))?;
-    if !out.status.success() {
-        let why = String::from_utf8_lossy(&out.stderr);
-        return Err(format!(
-            "could not reach GitHub: {}",
-            why.trim().lines().next().unwrap_or("unknown error")
-        ));
-    }
-    let body = String::from_utf8_lossy(&out.stdout);
-    let (tag, url, pre) = newest_release(&body)?;
+    eprintln!("{}", notice(proxy.as_deref()));
+    let (tag, url, pre) = latest(|u| fetch(proxy.as_deref(), u))?;
     let url = safe_release_url(&url);
     // Release builds get their version from the release workflow (OSATURA_VERSION, e.g. 0.1.0-alpha.4); the crate version
     // is only 0.1.0, so a build from source cannot tell which release it corresponds to.
@@ -301,12 +347,42 @@ mod tests {
             {"tag_name":"v0.1.0-alpha.4","prerelease":true,"html_url":"https://github.com/chiuta/osatura/releases/tag/v0.1.0-alpha.4"},
             {"tag_name":"v0.1.0-alpha.5","prerelease":true,"html_url":"https://github.com/chiuta/osatura/releases/tag/v0.1.0-alpha.5"}
         ]"#;
-        let (t, u, p) = newest_release(j).unwrap();
+        let (t, u, p) = newest_release(j).unwrap().unwrap();
         assert_eq!((t.as_str(), p), ("v0.1.0-alpha.5", true));
         assert!(u.ends_with("alpha.5"));
-        assert!(newest_release("[]").is_err());
+        assert_eq!(newest_release("[]").unwrap(), None);
         assert!(newest_release("{}").is_err());
         assert!(newest_release("<html>").is_err());
+    }
+
+    #[test]
+    fn tags_are_read_only_when_no_release_is_published() {
+        let releases = r#"[{"tag_name":"v0.1.0-alpha.5","prerelease":true,"html_url":"x"}]"#;
+        let tags =
+            r#"[{"name":"v0.1.0-alpha.9"},{"name":"engine-v9.0.0"},{"name":"v0.1.0-alpha.10"}]"#;
+        let get = |published: &'static str| {
+            move |u: &str| Ok((if u == TAGS_URL { tags } else { published }).to_string())
+        };
+        assert_eq!(latest(get(releases)).unwrap().0, "v0.1.0-alpha.5");
+        let found = latest(get("[]")).unwrap();
+        assert_eq!(
+            found,
+            (
+                "v0.1.0-alpha.10".to_string(),
+                RELEASES_PAGE.to_string(),
+                true
+            )
+        );
+        assert!(latest(|_| Ok("[]".to_string())).is_err());
+        assert!(latest(|_| Err("offline".to_string())).is_err());
+    }
+
+    #[test]
+    fn says_who_is_contacted_before_contacting() {
+        assert!(notice(None).contains("api.github.com, which sees your IP address"));
+        assert!(
+            notice(Some("socks5h://127.0.0.1:9050")).contains("through socks5h://127.0.0.1:9050")
+        );
     }
 
     #[test]
@@ -358,7 +434,7 @@ mod tests {
 
     #[test]
     fn curl_is_https_only_with_the_proxy_after_the_options() {
-        let a = curl_args(Some("socks5h://127.0.0.1:9050"));
+        let a = curl_args(Some("socks5h://127.0.0.1:9050"), RELEASES_URL);
         let dd = |n: &str| format!("-{}{n}", "-");
         assert!(a
             .windows(2)
@@ -367,6 +443,6 @@ mod tests {
             .windows(2)
             .any(|w| w[0] == dd("proxy") && w[1] == "socks5h://127.0.0.1:9050"));
         assert_eq!(a.last().map(String::as_str), Some(RELEASES_URL));
-        assert!(!curl_args(None).iter().any(|s| *s == dd("proxy")));
+        assert!(!curl_args(None, TAGS_URL).iter().any(|s| *s == dd("proxy")));
     }
 }

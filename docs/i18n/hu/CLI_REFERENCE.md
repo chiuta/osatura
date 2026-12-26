@@ -2200,13 +2200,13 @@ screen 64x48 -> scale 0.1000 px/unit; budget 2 px -> level L4 (declared 0.5310 p
 
 **Szintaxis:** `osatura update-check [--proxy-preset tor|tor-browser|warp | --proxy-url URL] [--list-proxy-presets] [--json]`
 
-Megkérdezi a GitHubot, létezik-e újabb OSATURA-kiadás. Csak akkor fut, ha te beírod: semmi sem ellenőriz a háttérben, semmi sem töltődik le vagy települ, és az egyetlen elküldött dolog egy névtelen kérés a nyilvános kiadáslistáért (a rendszer `curl` programja intézi, csak HTTPS, 30 s, legfeljebb 2 MB). A válasz a te verziódat a legújabb közzétett kiadáshoz hasonlítja a SemVer szabályai szerint: a `0.1.0-alpha.5` újabb, mint a `0.1.0-alpha.4`, a `0.1.0` pedig újabb, mint a `0.1.0-rc.1`.
+Megkérdezi a GitHubot, létezik-e újabb OSATURA-kiadás. Csak akkor fut, ha te beírod: semmi sem ellenőriz a háttérben, semmi sem töltődik le vagy települ, és mielőtt felkeresné az `api.github.com` címet, kiírja, milyen címet fog látni a GitHub. Csak egy névtelen kérés megy el a nyilvános kiadáslistáért, és egy második a címkékért, ha nincs közzétett kiadás (a rendszer `curl` programja intézi, csak HTTPS, 30 s, egyenként legfeljebb 2 MB). A válasz a te verziódat a legújabb közzétett kiadáshoz hasonlítja a SemVer szabályai szerint: a `0.1.0-alpha.5` újabb, mint a `0.1.0-alpha.4`, a `0.1.0` pedig újabb, mint a `0.1.0-rc.1`. Az `osatura check-update` ugyanennek a parancsnak a másik neve.
 
 A `--proxy-preset` a kérést egy ingyenes, a saját gépeden futó proxyn keresztül küldi: `tor` (a Tor szolgáltatás a `127.0.0.1:9050` címen), `tor-browser` (egy futó Tor Browser, `127.0.0.1:9150`) vagy `warp` (Cloudflare WARP proxy módban, `127.0.0.1:40000`). Mindhárom `socks5h://`-t használ, így az `api.github.com` nevet a proxy oldja fel, nem a rendszered. A Tor az ajánlott választás (önkéntesek hálózata, nonprofit, nyílt forrású); a WARP ingyenes, de zárt kliensű kereskedelmi szolgáltatás. A nyílt nyilvános proxyk listáit szándékosan nem kínáljuk: gyakran feltörtek, vagy lehallgatják a forgalmat. A `--proxy-url` a saját `http://`, `https://`, `socks5://` vagy `socks5h://` proxydat fogadja; a két kapcsoló nem kombinálható. A `--list-proxy-presets` kiírja az előbeállításokat, majd kilép. (A `--proxy` egy másik kapcsoló: a stúdió részletességi proxyszintje.)
 
 ```
 $ osatura update-check --proxy-preset tor
-update-check: going through socks5h://127.0.0.1:9050
+update-check: contacting api.github.com through socks5h://127.0.0.1:9050; GitHub sees the address the proxy connects from
 You are up to date: 0.1.0-alpha.4 (newest published release: v0.1.0-alpha.4).
 $ osatura update-check --json
 {"current":"0.1.0-alpha.4","latest":"v0.1.0-alpha.5","prerelease":true,"update_available":true,"url":"https://github.com/chiuta/osatura/releases/tag/v0.1.0-alpha.5"}

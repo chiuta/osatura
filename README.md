@@ -57,7 +57,7 @@ OSATURA has far more features than one person can validate. This table says wher
 
 ## Download
 
-Prebuilt archives, once the owner has published the draft release, are on the project's [Releases page](https://github.com/chiuta/osatura/releases). **[Code signing policy](CODE_SIGNING_POLICY.md)** · [Privacy](PRIVACY.md) (the programs send nothing over the network unless you ask them to) · [Uninstall](docs/UNINSTALL.md) · [Verify a download](docs/VERIFY_DOWNLOADS.md)
+Prebuilt archives, once the owner has published the draft release, are on the project's [Releases page](https://github.com/chiuta/osatura/releases). **[Code signing policy](CODE_SIGNING_POLICY.md)** · [Privacy](PRIVACY.md) (the programs send nothing over the network unless you ask them to; `osatura update-check` looks for a newer release only when you run it) · [Uninstall](docs/UNINSTALL.md) · [Verify a download](docs/VERIFY_DOWNLOADS.md)
 
 | Archive | Contents |
 |---|---|

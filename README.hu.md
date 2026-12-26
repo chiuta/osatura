@@ -57,7 +57,7 @@ Az OSATURA sokkal több funkciót tartalmaz, mint amit egy ember ellenőrizni tu
 
 ## Letöltés
 
-Az előre elkészített archívumok – miután a tulajdonos közzétette a vázlat kiadást – a projekt [Releases oldalán](https://github.com/chiuta/osatura/releases) találhatók. **[Kódaláírási szabályzat](CODE_SIGNING_POLICY.md)** · [Adatvédelem](PRIVACY.md) (a programok semmit sem küldenek a hálózaton, hacsak nem kéred) · [Eltávolítás](docs/UNINSTALL.md) · [Letöltés ellenőrzése](docs/VERIFY_DOWNLOADS.md)
+Az előre elkészített archívumok – miután a tulajdonos közzétette a vázlat kiadást – a projekt [Releases oldalán](https://github.com/chiuta/osatura/releases) találhatók. **[Kódaláírási szabályzat](CODE_SIGNING_POLICY.md)** · [Adatvédelem](PRIVACY.md) (a programok semmit sem küldenek a hálózaton, hacsak nem kéred; az `osatura update-check` csak akkor keres újabb kiadást, ha lefuttatod) · [Eltávolítás](docs/UNINSTALL.md) · [Letöltés ellenőrzése](docs/VERIFY_DOWNLOADS.md)
 
 | Archívum | Tartalom |
 |---|---|

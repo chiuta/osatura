@@ -2204,13 +2204,13 @@ screen 64x48 -> scale 0.1000 px/unit; budget 2 px -> level L4 (declared 0.5310 p
 
 **Sinopsis:** `osatura update-check [--proxy-preset tor|tor-browser|warp | --proxy-url URL] [--list-proxy-presets] [--json]`
 
-Pregunta a GitHub si existe una versión de OSATURA más reciente. Solo se ejecuta cuando lo escribes: nada comprueba en segundo plano, nada se descarga ni se instala, y lo único que se envía es una petición anónima de la lista pública de versiones (hecha por el `curl` del sistema, solo HTTPS, 30 s, 2 MB como máximo). La respuesta compara tu versión con la más reciente publicada según las reglas de SemVer: `0.1.0-alpha.5` es más reciente que `0.1.0-alpha.4`, y `0.1.0` es más reciente que `0.1.0-rc.1`.
+Pregunta a GitHub si existe una versión de OSATURA más reciente. Solo se ejecuta cuando lo escribes: nada comprueba en segundo plano, nada se descarga ni se instala, y antes de contactar con `api.github.com` muestra qué dirección verá GitHub. Lo único que se envía es una petición anónima de la lista pública de versiones, más una segunda de las etiquetas cuando no hay ninguna versión publicada (hechas por el `curl` del sistema, solo HTTPS, 30 s, 2 MB como máximo cada una). La respuesta compara tu versión con la más reciente publicada según las reglas de SemVer: `0.1.0-alpha.5` es más reciente que `0.1.0-alpha.4`, y `0.1.0` es más reciente que `0.1.0-rc.1`. `osatura check-update` es otro nombre para la misma orden.
 
 `--proxy-preset` envía la petición a través de un proxy gratuito que se ejecuta en tu propio equipo: `tor` (el servicio Tor en `127.0.0.1:9050`), `tor-browser` (un Tor Browser en ejecución, `127.0.0.1:9150`) o `warp` (Cloudflare WARP en modo proxy, `127.0.0.1:40000`). Los tres usan `socks5h://`, así que el nombre `api.github.com` lo resuelve el proxy y no tu sistema. Tor es la opción recomendada (red de voluntarios, sin ánimo de lucro, código abierto); WARP es gratuito, pero es un servicio comercial con cliente cerrado. Las listas de proxies públicos abiertos no se ofrecen a propósito: suelen estar comprometidos o interceptar el tráfico. `--proxy-url` acepta tu propio proxy `http://`, `https://`, `socks5://` o `socks5h://`; las dos opciones no se pueden combinar. `--list-proxy-presets` muestra los preajustes y termina. (`--proxy` es otra opción: el nivel de proxy de detalle del estudio.)
 
 ```
 $ osatura update-check --proxy-preset tor
-update-check: going through socks5h://127.0.0.1:9050
+update-check: contacting api.github.com through socks5h://127.0.0.1:9050; GitHub sees the address the proxy connects from
 You are up to date: 0.1.0-alpha.4 (newest published release: v0.1.0-alpha.4).
 $ osatura update-check --json
 {"current":"0.1.0-alpha.4","latest":"v0.1.0-alpha.5","prerelease":true,"update_available":true,"url":"https://github.com/chiuta/osatura/releases/tag/v0.1.0-alpha.5"}
