@@ -213,7 +213,7 @@ html.fff-no-flexgap .fff-share>*+*,html.fff-no-flexgap .fff-share-list>*+*{margi
 .fff-q-scores{display:flex;flex-wrap:wrap;gap:.8rem;margin:.6rem 0}
 .fff-q-score{display:grid;justify-items:center;gap:.2rem;min-width:84px}
 .fff-q-list li{padding:.25rem 0}</style>
-<script id="fff-compat">/* fff-compat 1.8.3 — ES5, rulează înaintea kitului */
+<script id="fff-compat">/* fff-compat 1.8.5 — ES5, rulează înaintea kitului */
 /* fff-kit · compat — strat de compatibilitate cu browsere mai vechi.
  * ES5 pur (fără let/const/săgeți/șabloane, fără sintaxă nouă): rulează ca script separat, ÎNAINTEA restului kitului, ca să poată
  * semnala problema și în browsere care nu pot rula kitul. Fără rețea, fără eval/new Function, fără stiluri inline (doar CSSOM).
@@ -905,7 +905,7 @@ html.fff-no-flexgap .fff-share>*+*,html.fff-no-flexgap .fff-share-list>*+*{margi
 })(window, document);
 </script>
 <script type="module" id="fff-imp">window.__fffImp=function(u){return import(u)};</script>
-<script id="fff-kit">/* fff-kit 1.8.3 */
+<script id="fff-kit">/* fff-kit 1.8.5 */
 /* ---- fff-kit/core ---- */
 /* fff-kit · core · v1.2.0 — fără rețea, fără dependențe. Definește window.FFF. */
 (function () {
@@ -1007,7 +1007,7 @@ html.fff-no-flexgap .fff-share>*+*,html.fff-no-flexgap .fff-share-list>*+*{margi
       try { if (window.console && console.warn) console.warn('[fff] ' + name + ' indisponibil în acest browser: modificările se păstrează doar până la închiderea paginii'); } catch (e5) { /* ignorat */ }
     });
   })();
-  var KIT_VERSION = '1.8.3';
+  var KIT_VERSION = '1.8.5';
   var F = (window.FFF = window.FFF || {});
   if (F.core && F.core.version) return; // idempotent la dublă încărcare
   var SUP = ['ro', 'en', 'fr', 'it', 'es', 'pt', 'hu', 'de'];
@@ -1182,9 +1182,23 @@ html.fff-no-flexgap .fff-share>*+*,html.fff-no-flexgap .fff-share-list>*+*{margi
   }
   F.mtime = function (k) { return loadMt()[String(k)] || 0; };
   F.mtimeClear = function () { mt = Object.create(null); clearTimeout(mtTimer); mtTimer = 0; try { if (LS && origRem) origRem.call(LS, MT_KEY); } catch (e) { /* ignorat */ } };
+  /* chei ale ALTEI aplicații de pe aceeași origine, declarate în fff-info `foreignKeys` („prefix*” = prefix): nu intră în index, export sau ștergere */
+  var foreignList = null;
+  function isForeign(k) {
+    if (!foreignList) {
+      var el = doc.getElementById('fff-info');
+      if (!el) return false;   // încă neparsat: se reîncearcă
+      try { foreignList = [].concat(JSON.parse(el.textContent || '{}').foreignKeys || []); } catch (e) { foreignList = []; }
+    }
+    return foreignList.some(function (p) { p = String(p); return p.charAt(p.length - 1) === '*' ? k.indexOf(p.slice(0, -1)) === 0 : k === p; });
+  }
+  /* momentul unei scrieri contează la sincronizare doar după prima acțiune a omului (altfel valorile implicite de la pornire par „mai noi”) */
+  var acted = false;
+  ['pointerdown', 'keydown'].forEach(function (t) { doc.addEventListener(t, function () { acted = true; }, true); });
+  function userActed() { return acted || !!(navigator.userActivation && navigator.userActivation.hasBeenActive); }
   function track(k) {
     k = String(k);
-    if (k.indexOf('fff.') === 0) return;
+    if (k.indexOf('fff.') === 0 || isForeign(k)) return;
     var s = loadIdx();
     if (!s.has(k)) { s.add(k); saveIdx(); }
   }
@@ -1202,8 +1216,10 @@ html.fff-no-flexgap .fff-share>*+*,html.fff-no-flexgap .fff-share-list>*+*{margi
         return v;
       };
       P.setItem = function setItem(k, v) {
+        var old = null;
+        if (this === LS) { try { old = origGet.call(this, k); } catch (e) { /* idem */ } }
         var r = origSet.apply(this, arguments);
-        if (this === LS) { try { track(k); touch(k); } catch (e) { /* idem */ } }
+        if (this === LS) { try { track(k); if (old !== String(v) && userActed()) touch(k); } catch (e) { /* idem */ } }
         return r;
       };
       P.removeItem = function removeItem(k) {
@@ -1258,7 +1274,7 @@ html.fff-no-flexgap .fff-share>*+*,html.fff-no-flexgap .fff-share-list>*+*{margi
       var out = new Set();
       var present = Object.create(null);
       try { if (LS) for (var i = 0; i < LS.length; i++) present[LS.key(i)] = 1; } catch (e) { /* ignorat */ }
-      loadIdx().forEach(function (k) { if (present[k]) out.add(k); });
+      loadIdx().forEach(function (k) { if (present[k] && !isForeign(k)) out.add(k); });
       Object.keys(present).forEach(function (n) { if (n.indexOf(PFX) === 0 && n !== INDEX_KEY && n !== MT_KEY) out.add(n); });
       return Array.from(out).sort();
     },
@@ -1938,6 +1954,32 @@ html.fff-no-flexgap .fff-share>*+*,html.fff-no-flexgap .fff-share-list>*+*{margi
     side = 'r';
     root.className = root.className.replace(/\bfff-view-(r|l|c)\b/g, '').replace(/\s+/g, ' ').trim() + ' fff-view-' + side;
     root.style.top = '';
+    var rs = ctrlRects(), x = doc.querySelector('.fff-exit');
+    if (x) rs.push(x.getBoundingClientRect());
+    var best = null;                                                             // dreapta la mijloc; altfel cea mai apropiată înălțime liberă, la nevoie pe stânga
+    ['r', 'l'].forEach(function (sd) {
+      if (best && !best.n) return;
+      setSide(sd);
+      var b = root.getBoundingClientRect();
+      if (!b.height) return;
+      for (var k = 0; k <= 20; k++) {
+        var d = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * innerHeight * 0.04, top = b.top + d, n = 0;
+        if (k && (top < 4 || top + b.height > innerHeight - 4)) continue;
+        for (var i = 0; i < rs.length; i++) {
+          var r = rs[i];
+          if (r.right > b.left && r.left < b.right && r.bottom > top && r.top < top + b.height) n++;
+        }
+        if (!best || n < best.n) best = {n: n, side: sd, d: d, mid: b.top + b.height / 2};
+        if (!n) break;
+      }
+    });
+    if (!best) return;
+    setSide(best.side);
+    if (best.d) root.style.top = Math.round(best.mid + best.d) + 'px';
+  }
+  function setSide(sd) {
+    side = sd;
+    root.className = root.className.replace(/\bfff-view-(r|l|c)\b/g, '').replace(/\s+/g, ' ').trim() + ' fff-view-' + sd;
   }
   function icon(kind) {
     var NS = 'http://www.w3.org/2000/svg', s = doc.createElementNS(NS, 'svg');
