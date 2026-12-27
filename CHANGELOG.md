@@ -10,6 +10,8 @@ Related versions that **are** real and independent of the above: the Rust facade
 
 ## [Unreleased]
 
+- fff-kit 1.8.5: bara de zoom nu mai acoperă controale; anularea importului și sincronizarea nu mai pierd date.
+
 ### Changed
 
 - `update-check` first prints which host it contacts and whose address that host sees, reads the version tags when no release is published, and can also be typed `check-update`. It still runs only when you type it and downloads or installs nothing.
