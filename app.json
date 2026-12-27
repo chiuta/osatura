@@ -15,8 +15,8 @@
   ],
   "permissions": [],
   "storageKeys": [],
-  "sizeBytes": 288396,
-  "sha256": "5cb7d03eedcaf8773dbf667679090ea820442867e8db8ede8626e4bc66bdb720",
+  "sizeBytes": 290872,
+  "sha256": "a02ffac9b735605338d61f7900abe5f7dad898d9e52a54ca13b87bf3320099e5",
   "csp": {
     "present": true,
     "directives": {
@@ -51,7 +51,7 @@
     ]
   },
   "kit": {
-    "version": "1.8.3",
+    "version": "1.8.5",
     "modules": [
       "core",
       "store",
